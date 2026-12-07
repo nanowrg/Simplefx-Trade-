@@ -1,0 +1,225 @@
+package com.example.data.repository
+
+import com.example.data.local.SettingsPreferences
+import com.example.data.remote.QuoteStreamStatus
+import com.example.data.remote.SimpleFxApiClient
+import com.example.data.remote.SimpleFxQuotesClient
+import com.example.domain.model.AccountInfo
+import com.example.domain.model.AppThemeId
+import com.example.domain.model.CandleBar
+import com.example.domain.model.ChartTimeframe
+import com.example.domain.model.EquityPoint
+import com.example.domain.model.Instrument
+import com.example.domain.model.OpenPosition
+import com.example.domain.model.OrbBox
+import com.example.domain.model.OrbSessionPreference
+import com.example.domain.model.OrbSessionResolver
+import com.example.domain.model.OrderSide
+import com.example.domain.model.QuoteTick
+import com.example.domain.model.UserSettings
+import com.example.domain.model.WatchedTpTarget
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+
+class TradingRepository(
+  private val prefs: SettingsPreferences,
+  private val apiClient: SimpleFxApiClient = SimpleFxApiClient(),
+  private val quotesClient: SimpleFxQuotesClient = SimpleFxQuotesClient(),
+) {
+  val settingsFlow: Flow<UserSettings> = prefs.settingsFlow
+  val watchedTpTargetsFlow: Flow<List<WatchedTpTarget>> = prefs.watchedTpTargetsFlow
+  val equityHistoryFlow: Flow<List<EquityPoint>> = prefs.equityHistoryFlow
+  val liveQuotes: StateFlow<Map<String, QuoteTick>> = quotesClient.quotes
+  val quoteStreamStatus: StateFlow<QuoteStreamStatus> = quotesClient.status
+
+  suspend fun saveSettings(
+    apiKeyId: String,
+    apiSecret: String,
+    defaultLotSize: Double,
+    defaultRatio: Double,
+    selectedTheme: AppThemeId,
+    notificationsEnabled: Boolean,
+  ) {
+    apiClient.invalidateToken()
+    prefs.saveSettings(
+      apiKeyId = apiKeyId,
+      apiSecret = apiSecret,
+      defaultLotSize = defaultLotSize,
+      defaultRatio = defaultRatio,
+      selectedTheme = selectedTheme,
+      notificationsEnabled = notificationsEnabled,
+    )
+  }
+
+  suspend fun updateTheme(themeId: AppThemeId) = prefs.updateTheme(themeId)
+
+  suspend fun updateNotificationsEnabled(enabled: Boolean) =
+    prefs.updateNotificationsEnabled(enabled)
+
+  suspend fun updateSelectedSymbol(symbol: String) = prefs.updateSelectedSymbol(symbol)
+
+  suspend fun updateSelectedAccount(login: String) = prefs.updateSelectedAccount(login)
+
+  suspend fun toggleFavorite(symbol: String) = prefs.toggleFavoriteSymbol(symbol)
+
+  suspend fun addWatchedTarget(target: WatchedTpTarget) = prefs.addWatchedTarget(target)
+
+  suspend fun removeWatchedTarget(targetId: String) = prefs.removeWatchedTarget(targetId)
+
+  suspend fun saveEquityHistory(points: List<EquityPoint>) = prefs.saveEquityHistory(points)
+
+  suspend fun fetchInstruments(settings: UserSettings): List<Instrument> =
+    apiClient.fetchInstruments(
+      clientId = settings.apiKeyId.takeIf { it.isNotBlank() },
+      clientSecret = settings.apiSecret.takeIf { it.isNotBlank() },
+    )
+
+  suspend fun fetchAccounts(settings: UserSettings): List<AccountInfo> =
+    apiClient.fetchAccounts(settings.apiKeyId, settings.apiSecret)
+
+  suspend fun fetchOrbBox(
+    instrument: Instrument,
+    preference: OrbSessionPreference,
+    settings: UserSettings,
+  ): OrbBox {
+    val session = OrbSessionResolver.resolveSession(instrument, preference)
+    val nowMillis = System.currentTimeMillis()
+    val clientId = settings.apiKeyId.takeIf { it.isNotBlank() }
+    val clientSecret = settings.apiSecret.takeIf { it.isNotBlank() }
+
+    for (daysBack in 0..4) {
+      val window =
+        OrbSessionResolver.computeLatestWindow(
+          session = session,
+          nowMillis = nowMillis,
+          tradingDaysBack = daysBack,
+        )
+      val fromSec = window.startMillis / 1000L
+      val effectiveEndMillis =
+        if (window.isForming) nowMillis.coerceAtMost(window.endMillis) else window.endMillis
+      val toSec = (effectiveEndMillis / 1000L).coerceAtLeast(fromSec + 60L)
+
+      val minuteBars =
+        apiClient.fetchCandles(
+          symbol = instrument.symbol,
+          periodSeconds = 60,
+          timeFromSec = fromSec,
+          timeToSec = toSec,
+          clientId = clientId,
+          clientSecret = clientSecret,
+        )
+      val bars =
+        if (minuteBars.isNotEmpty()) {
+          minuteBars
+        } else {
+          apiClient.fetchCandles(
+            symbol = instrument.symbol,
+            periodSeconds = 300,
+            timeFromSec = fromSec,
+            timeToSec = toSec,
+            clientId = clientId,
+            clientSecret = clientSecret,
+          )
+        }
+
+      if (bars.isNotEmpty()) {
+        val high = bars.maxOf { it.high }
+        val low = bars.minOf { it.low }
+        return OrbBox(
+          symbol = instrument.symbol,
+          session = session,
+          window = window,
+          high = high,
+          low = low,
+          candleCount = bars.size,
+          isForming = window.isForming,
+        )
+      }
+    }
+
+    throw IllegalStateException(
+      "Sin datos de velas para la caja ORB (${session.shortLabel}) en ${instrument.symbol}."
+    )
+  }
+
+  suspend fun placeLimitOrder(
+    settings: UserSettings,
+    reality: String,
+    login: Long,
+    symbol: String,
+    side: OrderSide,
+    quantity: Double,
+    limitPrice: Double,
+    stopLoss: Double,
+    takeProfit: Double?,
+  ): String? =
+    apiClient.placeLimitOrder(
+      clientId = settings.apiKeyId,
+      clientSecret = settings.apiSecret,
+      reality = reality,
+      login = login,
+      symbol = symbol,
+      side = side,
+      quantity = quantity,
+      limitPrice = limitPrice,
+      stopLoss = stopLoss,
+      takeProfit = takeProfit,
+    )
+
+  suspend fun fetchActivePositions(
+    settings: UserSettings,
+    reality: String,
+    login: Long,
+  ): List<OpenPosition> =
+    apiClient.fetchActivePositions(
+      clientId = settings.apiKeyId,
+      clientSecret = settings.apiSecret,
+      reality = reality,
+      login = login,
+    )
+
+  suspend fun closePosition(
+    settings: UserSettings,
+    reality: String,
+    login: Long,
+    position: OpenPosition,
+    volumeToClose: Double,
+  ) =
+    apiClient.closeMarketPosition(
+      clientId = settings.apiKeyId,
+      clientSecret = settings.apiSecret,
+      reality = reality,
+      login = login,
+      position = position,
+      volumeToClose = volumeToClose,
+    )
+
+  suspend fun fetchRecentCandles(
+    symbol: String,
+    timeframe: ChartTimeframe,
+    settings: UserSettings,
+  ): List<CandleBar> {
+    val nowSec = System.currentTimeMillis() / 1000L
+    val fromSec = (nowSec - timeframe.lookbackSeconds).coerceAtLeast(0L)
+    return apiClient.fetchCandles(
+      symbol = symbol,
+      periodSeconds = timeframe.periodSeconds,
+      timeFromSec = fromSec,
+      timeToSec = nowSec,
+      clientId = settings.apiKeyId.takeIf { it.isNotBlank() },
+      clientSecret = settings.apiSecret.takeIf { it.isNotBlank() },
+    )
+  }
+
+  fun subscribeToQuotes(symbol: String) {
+    quotesClient.subscribe(symbol)
+  }
+
+  fun subscribeToSymbols(symbols: Set<String>) {
+    quotesClient.subscribeToSymbols(symbols)
+  }
+
+  fun disconnectQuotes() {
+    quotesClient.disconnect()
+  }
+}

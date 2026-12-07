@@ -1,0 +1,6 @@
+{
+  "name": "SimpleFX QuickTrade",
+  "description": "Minimalist Material 3 Expressive quick LIMIT order trading terminal for SimpleFX with live quotes, automatic SL/TP ratio calculation, and real-time balance tracking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
