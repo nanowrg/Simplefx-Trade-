@@ -7,18 +7,25 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,19 +46,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.domain.model.OrderSide
+import com.example.domain.model.OrderExecutionState
 import com.example.ui.TradingUiState
 import com.example.ui.TradingViewModel
-import com.example.ui.theme.LocalTradingColors
+import com.example.ui.components.BentoPairedSideSwitch
+import com.example.ui.components.CompactCapitalEquityCard
+import com.example.ui.components.CompactInstrumentQuoteCard
+import com.example.ui.components.CompactPnlStrip
 import com.example.ui.components.EntryAndLevelsCard
+import com.example.ui.components.FavoritesQuickRow
 import com.example.ui.components.InstrumentPickerBottomSheet
-import com.example.ui.components.InstrumentSelectorPill
-import com.example.ui.components.LiveEquityCurveCard
-import com.example.ui.components.LiveQuoteDisplay
 import com.example.ui.components.OrderConfirmationDialog
-import com.example.ui.components.ProfitLossPreviewRow
-import com.example.ui.components.SideTogglePill
-import com.example.ui.components.TradingHeader
+import com.example.ui.components.QuickParamsBottomSheet
 
 @Composable
 fun TradeScreen(
@@ -61,14 +67,12 @@ fun TradeScreen(
   onNavigateToSettings: () -> Unit,
 ) {
   var showInstrumentSheet by remember { mutableStateOf(false) }
-  val tradingColors = LocalTradingColors.current
+  var showQuickParamsSheet by remember { mutableStateOf(false) }
   val haptics = LocalHapticFeedback.current
 
   val atmosphereColor by
     animateColorAsState(
-      targetValue =
-        if (uiState.side == OrderSide.BUY) tradingColors.profit.copy(alpha = 0.09f)
-        else tradingColors.loss.copy(alpha = 0.09f),
+      targetValue = MaterialTheme.colorScheme.primary.copy(alpha = 0.05f),
       animationSpec = spring(stiffness = Spring.StiffnessLow),
       label = "atmosphere_glow",
     )
@@ -81,6 +85,9 @@ fun TradeScreen(
       else -> "$"
     }
 
+  val isInstant = uiState.settings.instantOrderMode
+  val isSubmittingOrder = uiState.orderExecutionState is OrderExecutionState.Submitting
+
   Box(
     modifier =
       Modifier.fillMaxSize()
@@ -89,116 +96,152 @@ fun TradeScreen(
             brush =
               Brush.radialGradient(
                 colors = listOf(atmosphereColor, Color.Transparent),
-                center = Offset(size.width * 0.5f, size.height * 0.12f),
-                radius = size.maxDimension * 0.68f,
+                center = Offset(size.width * 0.5f, size.height * 0.08f),
+                radius = size.maxDimension * 0.55f,
               ),
-            radius = size.maxDimension * 0.68f,
-            center = Offset(size.width * 0.5f, size.height * 0.12f),
+            radius = size.maxDimension * 0.55f,
+            center = Offset(size.width * 0.5f, size.height * 0.08f),
           )
         }
         .padding(contentPadding),
     contentAlignment = Alignment.TopCenter,
   ) {
-      Column(
-        modifier =
-          Modifier.widthIn(max = 600.dp)
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-      ) {
-        TradingHeader(
-          activeAccount = uiState.activeAccount,
-          accounts = uiState.accounts,
-          hasCredentials = uiState.settings.hasCredentials,
-          isRefreshing = uiState.isBalanceRefreshing,
-          accountError = uiState.accountError,
-          onSelectAccount = viewModel::selectAccount,
-          onRefreshBalance = viewModel::refreshAccountOnce,
-          onOpenSettings = onNavigateToSettings,
-        )
+    Column(
+      modifier =
+        Modifier.widthIn(max = 600.dp)
+          .fillMaxSize()
+          .verticalScroll(rememberScrollState())
+          .padding(horizontal = 16.dp, vertical = 10.dp),
+      verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+      // 1. Header + Total Capital & Live Equity Curve (original position)
+      CompactCapitalEquityCard(
+        activeAccount = uiState.activeAccount,
+        accounts = uiState.accounts,
+        equityHistory = uiState.equityHistory,
+        capitalSummary = uiState.liveCapitalSummary,
+        hasCredentials = uiState.settings.hasCredentials,
+        isRefreshing = uiState.isBalanceRefreshing,
+        lotSize = uiState.settings.defaultLotSize,
+        ratio = uiState.settings.defaultRatio,
+        onSelectAccount = viewModel::selectAccount,
+        onRefreshBalance = viewModel::refreshAccountOnce,
+        onOpenQuickParams = { showQuickParamsSheet = true },
+        onOpenSettings = onNavigateToSettings,
+      )
 
-        LiveEquityCurveCard(
-          equityHistory = uiState.equityHistory,
-          capitalSummary = uiState.liveCapitalSummary,
-          hasCredentials = uiState.settings.hasCredentials,
-        )
+      // 2. Instrument selector + live price card (original position)
+      val selectedSymbol = uiState.selectedInstrument?.symbol
+      val isFavorite = selectedSymbol != null && selectedSymbol in uiState.settings.favoriteSymbols
 
-        val selectedSymbol = uiState.selectedInstrument?.symbol
-        val isFavorite = selectedSymbol != null && selectedSymbol in uiState.settings.favoriteSymbols
+      CompactInstrumentQuoteCard(
+        selectedInstrument = uiState.selectedInstrument,
+        isFavorite = isFavorite,
+        isLoading = uiState.isLoadingInstruments,
+        errorMessage = uiState.instrumentsError,
+        quote = uiState.activeQuote,
+        streamStatus = uiState.quoteStreamStatus,
+        onOpenPicker = { showInstrumentSheet = true },
+        onToggleFavorite = { selectedSymbol?.let(viewModel::toggleFavorite) },
+        onUsePrice = viewModel::fillEntryWithPrice,
+        onRetryLoad = viewModel::loadInstruments,
+      )
 
-        InstrumentSelectorPill(
-          selectedInstrument = uiState.selectedInstrument,
-          isFavorite = isFavorite,
-          isLoading = uiState.isLoadingInstruments,
-          errorMessage = uiState.instrumentsError,
-          onOpenPicker = { showInstrumentSheet = true },
-          onToggleFavorite = { selectedSymbol?.let(viewModel::toggleFavorite) },
-          onRetryLoad = viewModel::loadInstruments,
-        )
+      // 3. Favorites quick row
+      FavoritesQuickRow(
+        favorites = uiState.favoriteInstruments,
+        selectedSymbol = selectedSymbol,
+        onSelectInstrument = viewModel::selectInstrument,
+      )
 
-        LiveQuoteDisplay(
-          instrument = uiState.selectedInstrument,
-          quote = uiState.activeQuote,
-          streamStatus = uiState.quoteStreamStatus,
-          onUsePrice = viewModel::fillEntryWithPrice,
-        )
+      // 4. BUY / SELL paired pill toggle (reference-inspired stark pill contrast)
+      BentoPairedSideSwitch(
+        selectedSide = uiState.side,
+        onSideSelected = viewModel::onSideChanged,
+      )
 
-        SideTogglePill(
-          selectedSide = uiState.side,
-          onSideSelected = viewModel::onSideChanged,
-        )
+      // 5. Full Entry, Stop Loss, TP execution mode (>0.02L), Take Profit 1:1 & R:R bar
+      EntryAndLevelsCard(
+        instrument = uiState.selectedInstrument,
+        activeQuote = uiState.activeQuote,
+        autoStopLossPrice = uiState.autoStopLossPrice,
+        entryPriceText = uiState.entryPriceText,
+        stopLossText = uiState.stopLossText,
+        ratioPercent = uiState.settings.defaultRatio,
+        lotSize = uiState.settings.defaultLotSize,
+        tpExecutionMode = uiState.tpExecutionMode,
+        calculation = uiState.calculation,
+        onEntryPriceChange = viewModel::onEntryPriceChanged,
+        onStopLossChange = viewModel::onStopLossChanged,
+        onResetStopLossToAuto = viewModel::resetStopLossToAuto,
+        onTpExecutionModeChange = viewModel::setTpExecutionMode,
+      )
 
-        EntryAndLevelsCard(
-          instrument = uiState.selectedInstrument,
-          activeQuote = uiState.activeQuote,
-          autoStopLossPrice = uiState.autoStopLossPrice,
-          entryPriceText = uiState.entryPriceText,
-          stopLossText = uiState.stopLossText,
-          ratioPercent = uiState.settings.defaultRatio,
-          lotSize = uiState.settings.defaultLotSize,
-          tpExecutionMode = uiState.tpExecutionMode,
-          calculation = uiState.calculation,
-          onEntryPriceChange = viewModel::onEntryPriceChanged,
-          onStopLossChange = viewModel::onStopLossChanged,
-          onResetStopLossToAuto = viewModel::resetStopLossToAuto,
-          onTpExecutionModeChange = viewModel::setTpExecutionMode,
-        )
+      // 6. SL / TP P&L preview strip
+      CompactPnlStrip(
+        calculation = uiState.calculation,
+        currencySymbol = currencySymbol,
+      )
 
-        ProfitLossPreviewRow(
-          calculation = uiState.calculation,
-          currencySymbol = currencySymbol,
-        )
-
-        Spacer(modifier = Modifier.height(4.dp))
-
-        Button(
-          onClick = {
+      // 7. Primary Execute Order CTA
+      Button(
+        onClick = {
+          if (isInstant) {
+            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            viewModel.executeLimitOrder()
+          } else {
             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
             viewModel.openConfirmDialog()
-          },
-          enabled = uiState.calculation.isValid && uiState.selectedInstrument != null,
-          shape = CircleShape,
-          colors =
-            ButtonDefaults.buttonColors(
-              containerColor = MaterialTheme.colorScheme.primary,
-              contentColor = MaterialTheme.colorScheme.onPrimary,
-            ),
-          modifier =
-            Modifier.fillMaxWidth()
-              .heightIn(min = 56.dp)
-              .testTag("execute_limit_button"),
-        ) {
-          Text(
-            text = stringResource(R.string.execute_limit_button),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
+          }
+        },
+        enabled =
+          uiState.calculation.isValid && uiState.selectedInstrument != null && !isSubmittingOrder,
+        shape = CircleShape,
+        colors =
+          ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+          ),
+        modifier =
+          Modifier.fillMaxWidth()
+            .heightIn(min = 54.dp)
+            .testTag("execute_limit_button"),
+      ) {
+        if (isSubmittingOrder) {
+          CircularProgressIndicator(
+            modifier = Modifier.size(18.dp),
+            strokeWidth = 2.dp,
+            color = MaterialTheme.colorScheme.onPrimary,
           )
+        } else {
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+          ) {
+            if (isInstant) {
+              Icon(
+                imageVector = Icons.Rounded.Bolt,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+              )
+              Spacer(modifier = Modifier.width(6.dp))
+            }
+            Text(
+              text =
+                if (isInstant) "Ejecutar ${uiState.side.label} ya"
+                else stringResource(R.string.execute_limit_button),
+              style = MaterialTheme.typography.titleMedium,
+              fontWeight = FontWeight.Bold,
+            )
+          }
         }
-
-        Spacer(modifier = Modifier.height(12.dp))
       }
+
+      Spacer(modifier = Modifier.height(6.dp))
     }
+  }
 
   if (showInstrumentSheet) {
     InstrumentPickerBottomSheet(
@@ -212,6 +255,15 @@ fun TradeScreen(
       onToggleFavorite = viewModel::toggleFavorite,
       onSelectInstrument = viewModel::selectInstrument,
       onDismiss = { showInstrumentSheet = false },
+    )
+  }
+
+  if (showQuickParamsSheet) {
+    QuickParamsBottomSheet(
+      currentLotSize = uiState.settings.defaultLotSize,
+      currentRatio = uiState.settings.defaultRatio,
+      onSave = viewModel::updateQuickLotAndRatio,
+      onDismiss = { showQuickParamsSheet = false },
     )
   }
 

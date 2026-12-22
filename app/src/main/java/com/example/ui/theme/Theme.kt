@@ -27,7 +27,7 @@ private val ExpressiveShapes =
 
 @Composable
 fun SimpleFxTheme(
-  themeId: AppThemeId = AppThemeId.TOKYO_NIGHT,
+  themeId: AppThemeId = AppThemeId.OBSIDIAN_LIME,
   content: @Composable () -> Unit,
 ) {
   val palette = themeId.palette

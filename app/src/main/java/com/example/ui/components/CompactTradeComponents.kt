@@ -1,0 +1,1143 @@
+package com.example.ui.components
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.TrendingDown
+import androidx.compose.material.icons.automirrored.rounded.TrendingUp
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.StarBorder
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.R
+import com.example.data.remote.QuoteStreamStatus
+import com.example.domain.model.AccountInfo
+import com.example.domain.model.EquityEventType
+import com.example.domain.model.EquityPoint
+import com.example.domain.model.Instrument
+import com.example.domain.model.InstrumentCategory
+import com.example.domain.model.LimitCalculation
+import com.example.domain.model.LiveCapitalSummary
+import com.example.domain.model.QuoteTick
+import com.example.domain.model.TickDirection
+import com.example.domain.model.TradeCalculator
+import com.example.ui.theme.LocalTradingColors
+import com.example.ui.theme.MonoNumericStyle
+import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.max
+
+@Composable
+fun CompactCapitalEquityCard(
+  activeAccount: AccountInfo?,
+  accounts: List<AccountInfo>,
+  equityHistory: List<EquityPoint>,
+  capitalSummary: LiveCapitalSummary,
+  hasCredentials: Boolean,
+  isRefreshing: Boolean,
+  lotSize: Double,
+  ratio: Double,
+  onSelectAccount: (String) -> Unit,
+  onRefreshBalance: () -> Unit,
+  onOpenQuickParams: () -> Unit,
+  onOpenSettings: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val tradingColors = LocalTradingColors.current
+  val primaryColor = MaterialTheme.colorScheme.primary
+  val surfaceColor = MaterialTheme.colorScheme.surface
+  val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
+  var showAccountMenu by remember { mutableStateOf(false) }
+
+  val displayPoints =
+    remember(equityHistory, capitalSummary.totalCapital, capitalSummary.balance, hasCredentials) {
+      if (!hasCredentials || (equityHistory.isEmpty() && capitalSummary.totalCapital <= 0.0)) {
+        emptyList()
+      } else if (equityHistory.isEmpty()) {
+        listOf(
+          EquityPoint(
+            timestampMillis = System.currentTimeMillis(),
+            totalCapital = capitalSummary.totalCapital,
+            balance = capitalSummary.balance,
+          )
+        )
+      } else {
+        val last = equityHistory.last()
+        if (abs(last.totalCapital - capitalSummary.totalCapital) > 0.005) {
+          equityHistory.dropLast(1) + last.copy(totalCapital = capitalSummary.totalCapital)
+        } else {
+          equityHistory
+        }
+      }
+    }
+
+  val startCapital = displayPoints.firstOrNull()?.totalCapital ?: capitalSummary.totalCapital
+  val endCapital = displayPoints.lastOrNull()?.totalCapital ?: capitalSummary.totalCapital
+  val periodDelta = endCapital - startCapital
+  val isUp = periodDelta >= -0.005
+  val curveColor =
+    if (!hasCredentials || displayPoints.isEmpty()) primaryColor
+    else if (isUp) tradingColors.profit
+    else tradingColors.loss
+
+  val animatedCapital by
+    animateFloatAsState(
+      targetValue = endCapital.toFloat(),
+      animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+      label = "compact_equity_val",
+    )
+
+  val sweepProgress = remember { Animatable(0f) }
+  LaunchedEffect(displayPoints.size > 1) {
+    if (displayPoints.size > 1 && sweepProgress.value < 0.99f) {
+      sweepProgress.animateTo(1f, animationSpec = tween(550, easing = FastOutSlowInEasing))
+    } else if (displayPoints.size <= 1) {
+      sweepProgress.snapTo(1f)
+    }
+  }
+
+  val hasDeposits =
+    remember(displayPoints) { displayPoints.any { it.eventType == EquityEventType.DEPOSIT } }
+  val hasWithdrawals =
+    remember(displayPoints) { displayPoints.any { it.eventType == EquityEventType.WITHDRAWAL } }
+
+  val currencySymbol =
+    when (capitalSummary.currency.uppercase(Locale.US)) {
+      "EUR" -> "€"
+      "GBP" -> "£"
+      "JPY" -> "¥"
+      else -> "$"
+    }
+  val ratioLabel =
+    String.format(Locale.US, "%.2f", ratio).trimEnd('0').trimEnd('.')
+
+  Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    // Ultra-slim top bar: brand + 1-tap lot/ratio badge + settings icon
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.SpaceBetween,
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+        Surface(
+          shape = CircleShape,
+          color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+          modifier = Modifier.size(34.dp),
+        ) {
+          Box(contentAlignment = Alignment.Center) {
+            Icon(
+              imageVector = Icons.Rounded.Bolt,
+              contentDescription = null,
+              tint = MaterialTheme.colorScheme.primary,
+              modifier = Modifier.size(18.dp),
+            )
+          }
+        }
+        Text(
+          text = stringResource(R.string.header_title),
+          style = MaterialTheme.typography.titleLarge,
+          fontWeight = FontWeight.Bold,
+          color = MaterialTheme.colorScheme.onBackground,
+        )
+      }
+
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+      ) {
+        Surface(
+          shape = CircleShape,
+          color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
+          border = BorderStroke(1.dp, tradingColors.subtleBorder.copy(alpha = 0.45f)),
+          modifier =
+            Modifier.minimumInteractiveComponentSize()
+              .clip(CircleShape)
+              .clickable(onClick = onOpenQuickParams)
+              .testTag("quick_params_button"),
+        ) {
+          Row(
+            modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+          ) {
+            Icon(
+              imageVector = Icons.Rounded.Tune,
+              contentDescription = null,
+              tint = MaterialTheme.colorScheme.primary,
+              modifier = Modifier.size(14.dp),
+            )
+            Text(
+              text = "${String.format(Locale.US, "%.2f", lotSize)}L • 1:$ratioLabel",
+              style = MonoNumericStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold),
+              color = MaterialTheme.colorScheme.onSurface,
+            )
+          }
+        }
+
+        Surface(
+          shape = CircleShape,
+          color = MaterialTheme.colorScheme.surface,
+          border = BorderStroke(1.dp, tradingColors.subtleBorder.copy(alpha = 0.75f)),
+          modifier =
+            Modifier.minimumInteractiveComponentSize()
+              .size(48.dp)
+              .clip(CircleShape)
+              .clickable(onClick = onOpenSettings)
+              .testTag("settings_button"),
+        ) {
+          Box(contentAlignment = Alignment.Center) {
+            Icon(
+              imageVector = Icons.Outlined.Settings,
+              contentDescription = stringResource(R.string.settings_desc),
+              tint = MaterialTheme.colorScheme.onSurface,
+              modifier = Modifier.size(21.dp),
+            )
+            if (hasCredentials) {
+              Box(
+                modifier =
+                  Modifier.align(Alignment.TopEnd)
+                    .offset(x = (-10).dp, y = 10.dp)
+                    .size(7.dp)
+                    .background(MaterialTheme.colorScheme.primary, CircleShape)
+              )
+            }
+          }
+        }
+      }
+    }
+
+    // Unified Capital + Live Animated Equity Curve Card
+    Box(modifier = Modifier.fillMaxWidth()) {
+      Surface(
+        shape = RoundedCornerShape(28.dp),
+        color = surfaceColor,
+        border = BorderStroke(1.dp, tradingColors.subtleBorder.copy(alpha = 0.65f)),
+        modifier =
+          Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(28.dp))
+            .clickable(enabled = hasCredentials) {
+              if (accounts.size > 1) showAccountMenu = true else onRefreshBalance()
+            }
+            .testTag("live_equity_curve_card"),
+      ) {
+        Column(
+          modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+          verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+          Row(
+            modifier = Modifier.fillMaxWidth().testTag("balance_header_card"),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Column(modifier = Modifier.weight(1f)) {
+              Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+              ) {
+                Box(
+                  modifier =
+                    Modifier.size(7.dp)
+                      .background(
+                        color = if (hasCredentials) curveColor else onSurfaceVariant.copy(alpha = 0.45f),
+                        shape = CircleShape,
+                      )
+                )
+                Text(
+                  text =
+                    if (activeAccount != null) {
+                      "${stringResource(R.string.total_capital_label)} • ${activeAccount.reality}"
+                    } else {
+                      stringResource(R.string.total_capital_label)
+                    },
+                  style = MaterialTheme.typography.labelSmall,
+                  color = onSurfaceVariant,
+                )
+                if (activeAccount != null && accounts.size > 1) {
+                  Icon(
+                    imageVector = Icons.Rounded.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = onSurfaceVariant,
+                    modifier = Modifier.size(14.dp),
+                  )
+                }
+              }
+
+              Row(
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+              ) {
+                Text(
+                  text =
+                    if (hasCredentials) {
+                      TradeCalculator.formatBalance(
+                        animatedCapital.toDouble(),
+                        capitalSummary.currency,
+                      )
+                    } else {
+                      "$0.00"
+                    },
+                  style = MonoNumericStyle.copy(fontSize = 22.sp, fontWeight = FontWeight.Bold),
+                  color = MaterialTheme.colorScheme.onSurface,
+                  maxLines = 1,
+                  overflow = TextOverflow.Ellipsis,
+                )
+                if (hasCredentials && displayPoints.size >= 2) {
+                  val pct =
+                    if (abs(startCapital) > 0.01) (periodDelta / abs(startCapital)) * 100.0 else 0.0
+                  Text(
+                    text =
+                      "${TradeCalculator.formatCurrencySigned(periodDelta, isUp, currencySymbol)} (${String.format(Locale.US, "%+.2f%%", pct)})",
+                    style = MonoNumericStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
+                    color = curveColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(bottom = 2.dp),
+                  )
+                }
+              }
+            }
+
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+              if (isRefreshing && activeAccount == null) {
+                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+              } else if (hasCredentials && activeAccount != null) {
+                Text(
+                  text = "Saldo ${TradeCalculator.formatBalance(activeAccount.balance, activeAccount.currency)}",
+                  style = MonoNumericStyle.copy(fontSize = 10.sp),
+                  color = onSurfaceVariant,
+                  maxLines = 1,
+                )
+              }
+              if (hasDeposits || hasWithdrawals) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                  if (hasDeposits) {
+                    Surface(
+                      shape = CircleShape,
+                      color = tradingColors.profitContainer.copy(alpha = 0.75f),
+                    ) {
+                      Text(
+                        text = "+Dep",
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                        color = tradingColors.onProfitContainer,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
+                      )
+                    }
+                  }
+                  if (hasWithdrawals) {
+                    Surface(
+                      shape = CircleShape,
+                      color = tradingColors.lossContainer.copy(alpha = 0.75f),
+                    ) {
+                      Text(
+                        text = "-Ret",
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                        color = tradingColors.onLossContainer,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
+                      )
+                    }
+                  }
+                }
+              }
+            }
+          }
+
+          // Compact embedded live sparkline
+          if (hasCredentials && displayPoints.isNotEmpty()) {
+            val profitColor = tradingColors.profit
+            val lossColor = tradingColors.loss
+
+            Canvas(
+              modifier = Modifier.fillMaxWidth().height(42.dp).padding(vertical = 2.dp)
+            ) {
+              val chartW = size.width
+              val chartH = size.height
+              val values = displayPoints.map { it.totalCapital }
+              val minVal = values.min()
+              val maxVal = values.max()
+              val rawSpan = maxVal - minVal
+              val minDisplaySpan = max(abs(endCapital) * 0.0025, 1.0)
+              val effectiveSpan = max(rawSpan, minDisplaySpan)
+              val center = (maxVal + minVal) / 2.0
+              val paddedMin =
+                if (rawSpan < minDisplaySpan) center - effectiveSpan * 0.55
+                else minVal - effectiveSpan * 0.16
+              val paddedMax =
+                if (rawSpan < minDisplaySpan) center + effectiveSpan * 0.55
+                else maxVal + effectiveSpan * 0.16
+              val totalSpan = (paddedMax - paddedMin).coerceAtLeast(1e-6)
+
+              fun valToY(v: Double): Float {
+                val norm = ((v - paddedMin) / totalSpan).toFloat().coerceIn(0f, 1f)
+                return chartH - norm * chartH
+              }
+
+              val coords =
+                if (displayPoints.size == 1) {
+                  val y = valToY(displayPoints.first().totalCapital)
+                  listOf(Offset(0f, y), Offset(chartW - 6.dp.toPx(), y))
+                } else {
+                  val usableW = (chartW - 6.dp.toPx()).coerceAtLeast(12f)
+                  val stepX = usableW / (displayPoints.size - 1).coerceAtLeast(1)
+                  displayPoints.mapIndexed { idx, pt ->
+                    Offset(x = idx * stepX, y = valToY(pt.totalCapital))
+                  }
+                }
+
+              val baseY = valToY(startCapital)
+              drawLine(
+                color = onSurfaceVariant.copy(alpha = 0.25f),
+                start = Offset(0f, baseY),
+                end = Offset(chartW, baseY),
+                strokeWidth = 1.dp.toPx(),
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f), 0f),
+              )
+
+              val linePath = Path()
+              val fillPath = Path()
+              coords.forEachIndexed { idx, pt ->
+                if (idx == 0) {
+                  linePath.moveTo(pt.x, pt.y)
+                  fillPath.moveTo(pt.x, chartH)
+                  fillPath.lineTo(pt.x, pt.y)
+                } else {
+                  val prev = coords[idx - 1]
+                  val midX = (prev.x + pt.x) / 2f
+                  linePath.cubicTo(midX, prev.y, midX, pt.y, pt.x, pt.y)
+                  fillPath.cubicTo(midX, prev.y, midX, pt.y, pt.x, pt.y)
+                }
+              }
+              fillPath.lineTo(coords.last().x, chartH)
+              fillPath.close()
+
+              val revealRight = chartW * sweepProgress.value
+              clipRect(right = revealRight) {
+                drawPath(
+                  path = fillPath,
+                  brush =
+                    Brush.verticalGradient(
+                      colors = listOf(curveColor.copy(alpha = 0.28f), Color.Transparent),
+                      startY = 0f,
+                      endY = chartH,
+                    ),
+                )
+                drawPath(
+                  path = linePath,
+                  color = curveColor,
+                  style =
+                    Stroke(
+                      width = 2.dp.toPx(),
+                      cap = StrokeCap.Round,
+                      join = StrokeJoin.Round,
+                    ),
+                )
+
+                if (displayPoints.size > 1) {
+                  displayPoints.forEachIndexed { idx, pt ->
+                    if (
+                      pt.eventType == EquityEventType.DEPOSIT ||
+                        pt.eventType == EquityEventType.WITHDRAWAL
+                    ) {
+                      val c = coords[idx]
+                      val mColor =
+                        if (pt.eventType == EquityEventType.DEPOSIT) profitColor else lossColor
+                      drawCircle(color = mColor.copy(alpha = 0.28f), radius = 6.dp.toPx(), center = c)
+                      drawCircle(color = mColor, radius = 3.2.dp.toPx(), center = c)
+                    }
+                  }
+                }
+
+                val tip = coords.last()
+                drawCircle(color = curveColor.copy(alpha = 0.25f), radius = 6.dp.toPx(), center = tip)
+                drawCircle(color = curveColor, radius = 3.2.dp.toPx(), center = tip)
+                drawCircle(color = surfaceColor, radius = 1.3.dp.toPx(), center = tip)
+              }
+            }
+          } else {
+            Text(
+              text = "Conecta tu cuenta en Ajustes para seguir tu capital en vivo",
+              style = MaterialTheme.typography.labelSmall,
+              color = onSurfaceVariant,
+            )
+          }
+        }
+      }
+
+      DropdownMenu(
+        expanded = showAccountMenu,
+        onDismissRequest = { showAccountMenu = false },
+        containerColor = MaterialTheme.colorScheme.surface,
+      ) {
+        accounts.forEach { account ->
+          DropdownMenuItem(
+            text = {
+              Text(
+                text =
+                  "${account.reality} (${account.login}) • ${TradeCalculator.formatBalance(account.balance, account.currency)}",
+                color = MaterialTheme.colorScheme.onSurface,
+              )
+            },
+            onClick = {
+              onSelectAccount(account.login)
+              showAccountMenu = false
+            },
+          )
+        }
+      }
+    }
+  }
+}
+
+@Composable
+fun CompactInstrumentQuoteCard(
+  selectedInstrument: Instrument?,
+  isFavorite: Boolean,
+  isLoading: Boolean,
+  errorMessage: String?,
+  quote: QuoteTick?,
+  streamStatus: QuoteStreamStatus,
+  onOpenPicker: () -> Unit,
+  onToggleFavorite: () -> Unit,
+  onUsePrice: (Double) -> Unit,
+  onRetryLoad: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val tradingColors = LocalTradingColors.current
+  val haptics = LocalHapticFeedback.current
+
+  val priceText =
+    if (selectedInstrument != null && quote != null) selectedInstrument.formatPrice(quote.bid)
+    else "—"
+  val direction = quote?.bidDirection ?: TickDirection.NEUTRAL
+  val directionColor =
+    when (direction) {
+      TickDirection.UP -> tradingColors.profit
+      TickDirection.DOWN -> tradingColors.loss
+      TickDirection.NEUTRAL -> MaterialTheme.colorScheme.onSurface
+    }
+  val flashTint =
+    when (direction) {
+      TickDirection.UP -> tradingColors.profit
+      TickDirection.DOWN -> tradingColors.loss
+      TickDirection.NEUTRAL -> MaterialTheme.colorScheme.primary
+    }
+
+  val flashAlpha = remember { Animatable(0f) }
+  LaunchedEffect(priceText) {
+    if (priceText != "—" && direction != TickDirection.NEUTRAL) {
+      flashAlpha.snapTo(0.20f)
+      flashAlpha.animateTo(0f, animationSpec = tween(durationMillis = 280))
+    }
+  }
+
+  val catColor =
+    when (selectedInstrument?.category) {
+      InstrumentCategory.CRYPTO -> MaterialTheme.colorScheme.primary
+      InstrumentCategory.FOREX -> MaterialTheme.colorScheme.secondary
+      InstrumentCategory.INDICES -> tradingColors.profit
+      InstrumentCategory.COMMODITIES -> MaterialTheme.colorScheme.tertiary
+      InstrumentCategory.EQUITIES -> MaterialTheme.colorScheme.primary.copy(alpha = 0.82f)
+      else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+
+  Surface(
+    shape = RoundedCornerShape(28.dp),
+    color = MaterialTheme.colorScheme.surface,
+    border =
+      BorderStroke(
+        width = 1.dp,
+        color =
+          if (direction != TickDirection.NEUTRAL) {
+            flashTint.copy(alpha = (0.35f + flashAlpha.value * 2f).coerceAtMost(0.85f))
+          } else {
+            tradingColors.subtleBorder.copy(alpha = 0.65f)
+          },
+      ),
+    modifier = modifier.fillMaxWidth().testTag("instrument_selector_button"),
+  ) {
+    Row(
+      modifier =
+        Modifier.fillMaxWidth()
+          .background(flashTint.copy(alpha = flashAlpha.value))
+          .padding(start = 4.dp, end = 10.dp, top = 6.dp, bottom = 6.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+      if (isLoading && selectedInstrument == null) {
+        Row(
+          modifier = Modifier.weight(1f).padding(horizontal = 14.dp, vertical = 14.dp),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+          CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+          Text(
+            text = "Cargando instrumentos…",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        }
+      } else if (selectedInstrument == null) {
+        Row(
+          modifier =
+            Modifier.weight(1f)
+              .clip(RoundedCornerShape(20.dp))
+              .clickable { if (errorMessage != null) onRetryLoad() else onOpenPicker() }
+              .padding(horizontal = 14.dp, vertical = 12.dp),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+          Text(
+            text = errorMessage ?: stringResource(R.string.select_instrument),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+          )
+          Icon(
+            imageVector = if (errorMessage != null) Icons.Rounded.Refresh else Icons.Rounded.KeyboardArrowDown,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+          )
+        }
+      } else {
+        // Left side: Favorite star + Instrument picker tap target
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          modifier = Modifier.weight(1f),
+        ) {
+          IconButton(
+            onClick = {
+              haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+              onToggleFavorite()
+            },
+            modifier = Modifier.minimumInteractiveComponentSize().testTag("favorite_toggle_button"),
+          ) {
+            Icon(
+              imageVector = if (isFavorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+              contentDescription = stringResource(R.string.favorite_toggle_desc),
+              tint =
+                if (isFavorite) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.onSurfaceVariant,
+              modifier = Modifier.size(20.dp),
+            )
+          }
+
+          Column(
+            modifier =
+              Modifier.weight(1f)
+                .clip(RoundedCornerShape(16.dp))
+                .clickable(onClick = onOpenPicker)
+                .padding(vertical = 6.dp, horizontal = 4.dp),
+          ) {
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+              Text(
+                text = selectedInstrument.symbol,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+              )
+              Icon(
+                imageVector = Icons.Rounded.KeyboardArrowDown,
+                contentDescription = stringResource(R.string.select_instrument),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(16.dp),
+              )
+            }
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+              Box(
+                modifier =
+                  Modifier.size(6.dp)
+                    .background(
+                      if (streamStatus == QuoteStreamStatus.LIVE) tradingColors.profit
+                      else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                      CircleShape,
+                    )
+              )
+              Text(
+                text = selectedInstrument.category.label,
+                style = MaterialTheme.typography.labelSmall,
+                color = catColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+              )
+            }
+          }
+        }
+
+        // Right side: Live price tap target to fill Entry in 1 tap
+        Surface(
+          shape = RoundedCornerShape(18.dp),
+          color =
+            if (quote != null) directionColor.copy(alpha = 0.10f)
+            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+          modifier =
+            Modifier.minimumInteractiveComponentSize()
+              .clip(RoundedCornerShape(18.dp))
+              .clickable(enabled = quote != null) {
+                quote?.let {
+                  haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                  onUsePrice(it.bid)
+                }
+              }
+              .testTag("live_price_card"),
+        ) {
+          Column(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+            horizontalAlignment = Alignment.End,
+          ) {
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+              if (direction != TickDirection.NEUTRAL) {
+                Icon(
+                  imageVector =
+                    if (direction == TickDirection.UP) Icons.AutoMirrored.Rounded.TrendingUp
+                    else Icons.AutoMirrored.Rounded.TrendingDown,
+                  contentDescription = null,
+                  tint = directionColor,
+                  modifier = Modifier.size(14.dp),
+                )
+              }
+              Text(
+                text = priceText,
+                style = MonoNumericStyle.copy(fontSize = 17.sp, fontWeight = FontWeight.Bold),
+                color = directionColor,
+                maxLines = 1,
+              )
+            }
+            Text(
+              text = if (quote != null) "Tocar = Fijar" else "Sin precio",
+              style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+              color =
+                if (quote != null) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.onSurfaceVariant,
+              fontWeight = FontWeight.SemiBold,
+            )
+          }
+        }
+      }
+    }
+  }
+}
+
+@Composable
+fun FavoritesQuickRow(
+  favorites: List<Instrument>,
+  selectedSymbol: String?,
+  onSelectInstrument: (Instrument) -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  if (favorites.isEmpty()) return
+  val tradingColors = LocalTradingColors.current
+  val haptics = LocalHapticFeedback.current
+
+  Row(
+    modifier = modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+    horizontalArrangement = Arrangement.spacedBy(6.dp),
+  ) {
+    favorites.take(8).forEach { inst ->
+      val selected = inst.symbol == selectedSymbol
+      Surface(
+        shape = CircleShape,
+        color =
+          if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
+          else MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
+        border =
+          BorderStroke(
+            width = 1.dp,
+            color =
+              if (selected) MaterialTheme.colorScheme.primary
+              else tradingColors.subtleBorder.copy(alpha = 0.55f),
+          ),
+        modifier =
+          Modifier.minimumInteractiveComponentSize()
+            .clip(CircleShape)
+            .clickable {
+              if (!selected) {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onSelectInstrument(inst)
+              }
+            }
+            .testTag("fav_quick_${inst.symbol}"),
+      ) {
+        Text(
+          text = inst.symbol,
+          style = MonoNumericStyle.copy(fontSize = 11.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium),
+          color =
+            if (selected) MaterialTheme.colorScheme.primary
+            else MaterialTheme.colorScheme.onSurfaceVariant,
+          modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+        )
+      }
+    }
+  }
+}
+
+@Composable
+fun CompactPnlStrip(
+  calculation: LimitCalculation,
+  currencySymbol: String = "$",
+  modifier: Modifier = Modifier,
+) {
+  val tradingColors = LocalTradingColors.current
+  val lossText =
+    if (calculation.isValid) {
+      TradeCalculator.formatCurrencySigned(calculation.lossAtSl, isPositive = false, symbol = currencySymbol)
+    } else {
+      "-${currencySymbol}0.00"
+    }
+  val profitText =
+    if (calculation.isValid) {
+      TradeCalculator.formatCurrencySigned(calculation.profitAtTp, isPositive = true, symbol = currencySymbol)
+    } else {
+      "+${currencySymbol}0.00"
+    }
+
+  Row(
+    modifier = modifier.fillMaxWidth(),
+    horizontalArrangement = Arrangement.spacedBy(10.dp),
+  ) {
+    Surface(
+      shape = CircleShape,
+      color = tradingColors.lossContainer.copy(alpha = 0.72f),
+      border = BorderStroke(1.dp, tradingColors.loss.copy(alpha = 0.35f)),
+      modifier = Modifier.weight(1f).testTag("loss_preview_card"),
+    ) {
+      Row(
+        modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Text(
+          text = "SL",
+          style = MaterialTheme.typography.labelSmall,
+          fontWeight = FontWeight.SemiBold,
+          color = tradingColors.onLossContainer.copy(alpha = 0.8f),
+        )
+        AnimatedContent(
+          targetState = lossText,
+          transitionSpec = { fadeIn(tween(130)) togetherWith fadeOut(tween(130)) },
+          label = "compact_loss_anim",
+        ) { txt ->
+          Text(
+            text = txt,
+            style = MonoNumericStyle.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold),
+            color = tradingColors.loss,
+            maxLines = 1,
+          )
+        }
+      }
+    }
+
+    Surface(
+      shape = CircleShape,
+      color = tradingColors.profitContainer.copy(alpha = 0.72f),
+      border = BorderStroke(1.dp, tradingColors.profit.copy(alpha = 0.35f)),
+      modifier = Modifier.weight(1f).testTag("profit_preview_card"),
+    ) {
+      Row(
+        modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Text(
+          text = "TP",
+          style = MaterialTheme.typography.labelSmall,
+          fontWeight = FontWeight.SemiBold,
+          color = tradingColors.onProfitContainer.copy(alpha = 0.8f),
+        )
+        AnimatedContent(
+          targetState = profitText,
+          transitionSpec = { fadeIn(tween(130)) togetherWith fadeOut(tween(130)) },
+          label = "compact_profit_anim",
+        ) { txt ->
+          Text(
+            text = txt,
+            style = MonoNumericStyle.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold),
+            color = tradingColors.profit,
+            maxLines = 1,
+          )
+        }
+      }
+    }
+  }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun QuickParamsBottomSheet(
+  currentLotSize: Double,
+  currentRatio: Double,
+  onSave: (lotSize: Double, ratio: Double) -> Unit,
+  onDismiss: () -> Unit,
+) {
+  val tradingColors = LocalTradingColors.current
+  val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+  var lotText by
+    remember(currentLotSize) {
+      mutableStateOf(String.format(Locale.US, "%.2f", currentLotSize))
+    }
+  var ratioText by
+    remember(currentRatio) {
+      mutableStateOf(
+        String.format(Locale.US, "%.2f", currentRatio).trimEnd('0').trimEnd('.')
+      )
+    }
+
+  val fieldColors =
+    OutlinedTextFieldDefaults.colors(
+      focusedBorderColor = MaterialTheme.colorScheme.primary,
+      unfocusedBorderColor = tradingColors.subtleBorder.copy(alpha = 0.65f),
+      focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
+      unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.24f),
+      focusedTextColor = MaterialTheme.colorScheme.onSurface,
+      unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+      focusedLabelColor = MaterialTheme.colorScheme.primary,
+      unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+      cursorColor = MaterialTheme.colorScheme.primary,
+    )
+
+  ModalBottomSheet(
+    onDismissRequest = onDismiss,
+    sheetState = sheetState,
+    shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+    containerColor = MaterialTheme.colorScheme.surface,
+  ) {
+    Column(
+      modifier =
+        Modifier.fillMaxWidth()
+          .navigationBarsPadding()
+          .padding(horizontal = 20.dp)
+          .padding(bottom = 20.dp),
+      verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Text(
+          text = stringResource(R.string.quick_params_title),
+          style = MaterialTheme.typography.titleLarge,
+          color = MaterialTheme.colorScheme.onSurface,
+        )
+        IconButton(
+          onClick = onDismiss,
+          modifier = Modifier.minimumInteractiveComponentSize(),
+        ) {
+          Icon(imageVector = Icons.Rounded.Close, contentDescription = "Cerrar")
+        }
+      }
+
+      Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+          text = "Lote rápido",
+          style = MaterialTheme.typography.labelMedium,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          listOf(0.01, 0.02, 0.05, 0.10).forEach { preset ->
+            val currentParsed = lotText.toDoubleOrNull()
+            val selected = currentParsed != null && abs(currentParsed - preset) < 1e-4
+            FilterChip(
+              selected = selected,
+              onClick = { lotText = String.format(Locale.US, "%.2f", preset) },
+              label = { Text(String.format(Locale.US, "%.2f", preset)) },
+              shape = CircleShape,
+              colors =
+                FilterChipDefaults.filterChipColors(
+                  containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                  selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
+                  selectedLabelColor = MaterialTheme.colorScheme.primary,
+                ),
+              modifier = Modifier.weight(1f),
+            )
+          }
+        }
+      }
+
+      Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+          text = "Ratio R:R rápido",
+          style = MaterialTheme.typography.labelMedium,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          listOf(1.0 to "1:1", 1.5 to "1:1.5", 2.0 to "1:2", 3.0 to "1:3").forEach { (preset, label) ->
+            val currentParsed = ratioText.toDoubleOrNull()
+            val selected = currentParsed != null && abs(currentParsed - preset) < 1e-3
+            FilterChip(
+              selected = selected,
+              onClick = {
+                ratioText = String.format(Locale.US, "%.2f", preset).trimEnd('0').trimEnd('.')
+              },
+              label = { Text(label) },
+              shape = CircleShape,
+              colors =
+                FilterChipDefaults.filterChipColors(
+                  containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                  selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
+                  selectedLabelColor = MaterialTheme.colorScheme.primary,
+                ),
+              modifier = Modifier.weight(1f),
+            )
+          }
+        }
+      }
+
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+      ) {
+        OutlinedTextField(
+          value = lotText,
+          onValueChange = { lotText = it.replace(',', '.') },
+          label = { Text(stringResource(R.string.lot_size_label)) },
+          singleLine = true,
+          keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+          shape = RoundedCornerShape(22.dp),
+          colors = fieldColors,
+          textStyle = MonoNumericStyle,
+          modifier = Modifier.weight(1f),
+        )
+
+        OutlinedTextField(
+          value = ratioText,
+          onValueChange = { ratioText = it.replace(',', '.') },
+          label = { Text(stringResource(R.string.ratio_label)) },
+          singleLine = true,
+          keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+          shape = RoundedCornerShape(22.dp),
+          colors = fieldColors,
+          textStyle = MonoNumericStyle,
+          modifier = Modifier.weight(1f),
+        )
+      }
+
+      Button(
+        onClick = {
+          val parsedLot = lotText.toDoubleOrNull()?.takeIf { it > 0.0 } ?: currentLotSize
+          val parsedRatio = ratioText.toDoubleOrNull()?.takeIf { it > 0.0 } ?: currentRatio
+          onSave(parsedLot, parsedRatio)
+          onDismiss()
+        },
+        shape = CircleShape,
+        colors =
+          ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+          ),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("quick_params_save_button"),
+      ) {
+        Icon(
+          imageVector = Icons.Rounded.CheckCircle,
+          contentDescription = null,
+          modifier = Modifier.size(18.dp),
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(text = "Aplicar", fontWeight = FontWeight.Bold)
+      }
+    }
+  }
+}

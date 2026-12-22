@@ -105,6 +105,8 @@ fun SettingsScreen(
   var selectedTheme by remember(settings.selectedTheme) { mutableStateOf(settings.selectedTheme) }
   var notificationsEnabled by
     remember(settings.notificationsEnabled) { mutableStateOf(settings.notificationsEnabled) }
+  var instantOrderMode by
+    remember(settings.instantOrderMode) { mutableStateOf(settings.instantOrderMode) }
 
   val context = LocalContext.current
   val notificationPermissionLauncher =
@@ -138,14 +140,26 @@ fun SettingsScreen(
           )
         },
         navigationIcon = {
-          IconButton(
-            onClick = onNavigateBack,
-            modifier = Modifier.minimumInteractiveComponentSize().testTag("settings_back_button"),
+          Surface(
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, tradingColors.subtleBorder.copy(alpha = 0.7f)),
+            modifier =
+              Modifier.padding(start = 12.dp)
+                .minimumInteractiveComponentSize()
+                .size(48.dp)
+                .clip(CircleShape)
+                .clickable(onClick = onNavigateBack)
+                .testTag("settings_back_button"),
           ) {
-            Icon(
-              imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-              contentDescription = stringResource(R.string.back_desc),
-            )
+            Box(contentAlignment = Alignment.Center) {
+              Icon(
+                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                contentDescription = stringResource(R.string.back_desc),
+                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(20.dp),
+              )
+            }
           }
         },
         colors =
@@ -293,6 +307,43 @@ fun SettingsScreen(
                 colors = fieldColors,
                 textStyle = MonoNumericStyle,
                 modifier = Modifier.weight(1f).testTag("default_ratio_input"),
+              )
+            }
+
+            Row(
+              modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+              horizontalArrangement = Arrangement.SpaceBetween,
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              Column(
+                modifier = Modifier.weight(1f).padding(end = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+              ) {
+                Text(
+                  text = stringResource(R.string.instant_mode_label),
+                  style = MaterialTheme.typography.titleSmall,
+                  fontWeight = FontWeight.SemiBold,
+                  color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                  text = stringResource(R.string.instant_mode_desc),
+                  style = MaterialTheme.typography.bodySmall,
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+              }
+
+              Switch(
+                checked = instantOrderMode,
+                onCheckedChange = { instantOrderMode = it },
+                colors =
+                  SwitchDefaults.colors(
+                    checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                    checkedTrackColor = MaterialTheme.colorScheme.primary,
+                    uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
+                    uncheckedBorderColor = tradingColors.subtleBorder.copy(alpha = 0.6f),
+                  ),
+                modifier = Modifier.testTag("instant_mode_switch"),
               )
             }
           }
@@ -479,6 +530,7 @@ fun SettingsScreen(
               defaultRatio = parsedRatio,
               selectedTheme = selectedTheme,
               notificationsEnabled = notificationsEnabled,
+              instantOrderMode = instantOrderMode,
             )
             onNavigateBack()
           },

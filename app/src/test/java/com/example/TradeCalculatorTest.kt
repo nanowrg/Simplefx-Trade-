@@ -10,6 +10,7 @@ import com.example.domain.model.InstrumentCategory
 import com.example.domain.model.OpenPosition
 import com.example.domain.model.OrderSide
 import com.example.domain.model.QuoteTick
+import com.example.domain.model.StopProtectionStatus
 import com.example.domain.model.TradeAlertEvaluator
 import com.example.domain.model.TradeAlertEvent
 import com.example.domain.model.TradeCalculator
@@ -360,5 +361,80 @@ class TradeCalculatorTest {
         pointValue = 100.0,
       )
     assertFalse(invalidLongSlAboveEntry.isValid)
+  }
+
+  @Test
+  fun evaluateStopProtection_detectsStopProfitBreakEvenAndRisk() {
+    val xau =
+      Instrument("XAUUSD", "Gold", InstrumentCategory.COMMODITIES, digits = 2, contractSize = 100.0)
+
+    val longStopProfit =
+      OpenPosition(
+        id = "sp-buy",
+        symbol = "XAUUSD",
+        side = OrderSide.BUY,
+        volume = 0.05,
+        openPrice = 2700.0,
+        currentPrice = 2715.0,
+        stopLoss = 2706.0,
+        profit = 75.0,
+      )
+    val shortStopProfit =
+      OpenPosition(
+        id = "sp-sell",
+        symbol = "XAUUSD",
+        side = OrderSide.SELL,
+        volume = 0.05,
+        openPrice = 2700.0,
+        currentPrice = 2685.0,
+        stopLoss = 2696.0,
+        profit = 75.0,
+      )
+    val breakEvenBuy =
+      OpenPosition(
+        id = "be-buy",
+        symbol = "XAUUSD",
+        side = OrderSide.BUY,
+        volume = 0.01,
+        openPrice = 2700.0,
+        currentPrice = 2705.0,
+        stopLoss = 2700.01,
+        profit = 5.0,
+      )
+    val atRiskBuy =
+      OpenPosition(
+        id = "risk-buy",
+        symbol = "XAUUSD",
+        side = OrderSide.BUY,
+        volume = 0.01,
+        openPrice = 2700.0,
+        currentPrice = 2698.0,
+        stopLoss = 2690.0,
+        profit = -2.0,
+      )
+
+    val spBuyMetrics = TradeCalculator.estimateLivePositionMetrics(longStopProfit, null, xau)
+    assertEquals(StopProtectionStatus.STOP_PROFIT, spBuyMetrics.stopProtection.status)
+    assertEquals(30.0, spBuyMetrics.stopProtection.lockedPnl, 1e-4)
+
+    val spSellMetrics = TradeCalculator.estimateLivePositionMetrics(shortStopProfit, null, xau)
+    assertEquals(StopProtectionStatus.STOP_PROFIT, spSellMetrics.stopProtection.status)
+    assertEquals(20.0, spSellMetrics.stopProtection.lockedPnl, 1e-4)
+
+    val beMetrics = TradeCalculator.estimateLivePositionMetrics(breakEvenBuy, null, xau)
+    assertEquals(StopProtectionStatus.BREAK_EVEN, beMetrics.stopProtection.status)
+    assertEquals(0.0, beMetrics.stopProtection.lockedPnl, 1e-4)
+
+    val riskMetrics = TradeCalculator.estimateLivePositionMetrics(atRiskBuy, null, xau)
+    assertEquals(StopProtectionStatus.NONE, riskMetrics.stopProtection.status)
+    assertFalse(riskMetrics.stopProtection.isProtected)
+
+    val summary =
+      TradeCalculator.computeLiveCapital(
+        account = AccountInfo("1", "LIVE", "USD", 1000.0, 1000.0),
+        positionMetrics = listOf(spBuyMetrics, spSellMetrics, beMetrics, riskMetrics),
+      )
+    assertEquals(3, summary.protectedPositionsCount)
+    assertEquals(50.0, summary.totalLockedProfit, 1e-4)
   }
 }

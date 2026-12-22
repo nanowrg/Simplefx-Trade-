@@ -115,11 +115,12 @@ data class UserSettings(
   val apiSecret: String = "",
   val defaultLotSize: Double = DEFAULT_LOT_SIZE,
   val defaultRatio: Double = DEFAULT_RATIO,
-  val selectedTheme: AppThemeId = AppThemeId.TOKYO_NIGHT,
+  val selectedTheme: AppThemeId = AppThemeId.OBSIDIAN_LIME,
   val selectedSymbol: String = "BTCUSD",
   val selectedAccountLogin: String = "",
   val favoriteSymbols: Set<String> = emptySet(),
   val notificationsEnabled: Boolean = true,
+  val instantOrderMode: Boolean = false,
 ) {
   val hasCredentials: Boolean
     get() = apiKeyId.isNotBlank() && apiSecret.isNotBlank()
@@ -202,12 +203,29 @@ data class OpenPosition(
     get() = volume > 0.02 + 1e-9
 }
 
+enum class StopProtectionStatus {
+  NONE,
+  BREAK_EVEN,
+  STOP_PROFIT,
+}
+
+data class StopProtectionInfo(
+  val status: StopProtectionStatus = StopProtectionStatus.NONE,
+  val lockedPnl: Double = 0.0,
+) {
+  val isProtected: Boolean
+    get() = status != StopProtectionStatus.NONE
+}
+
 data class LivePositionMetrics(
   val position: OpenPosition,
   val livePrice: Double,
   val liveProfit: Double,
   val swap: Double,
   val commission: Double,
+  val stopProtection: StopProtectionInfo = StopProtectionInfo(),
+  val slPnlAtStop: Double? = null,
+  val tpPnlAtTarget: Double? = null,
 ) {
   val netPnl: Double
     get() = liveProfit + swap + commission
@@ -220,6 +238,8 @@ data class LiveCapitalSummary(
   val totalSwap: Double = 0.0,
   val totalCommission: Double = 0.0,
   val totalCapital: Double = 0.0,
+  val protectedPositionsCount: Int = 0,
+  val totalLockedProfit: Double = 0.0,
 )
 
 enum class ChartTimeframe(
@@ -227,10 +247,10 @@ enum class ChartTimeframe(
   val periodSeconds: Int,
   val lookbackSeconds: Long,
 ) {
-  M1("1m", 60, 60L * 60L),
-  M5("5m", 300, 5L * 60L * 60L),
-  M15("15m", 900, 15L * 60L * 60L),
-  H1("1H", 3600, 60L * 60L * 60L),
+  M1("1m", 60, 140L * 60L),
+  M5("5m", 300, 12L * 60L * 60L),
+  M15("15m", 900, 36L * 60L * 60L),
+  H1("1H", 3600, 140L * 60L * 60L),
 }
 
 sealed class PositionActionState {
@@ -457,6 +477,80 @@ object TradeCalculator {
     return String.format(Locale.US, "%s%,.2f", symbol, amount)
   }
 
+  fun estimateMoneyDelta(
+    position: OpenPosition,
+    targetPrice: Double,
+    instrument: Instrument?,
+  ): Double {
+    if (targetPrice <= 0.0 || position.openPrice <= 0.0 || !targetPrice.isFinite()) return 0.0
+    val targetDelta =
+      if (position.side == OrderSide.BUY) targetPrice - position.openPrice
+      else position.openPrice - targetPrice
+    val oldDelta =
+      if (position.currentPrice > 0.0) {
+        if (position.side == OrderSide.BUY) position.currentPrice - position.openPrice
+        else position.openPrice - position.currentPrice
+      } else {
+        0.0
+      }
+    val tick =
+      if (instrument != null) {
+        10.0.pow(-instrument.digits.coerceIn(0, 8))
+      } else {
+        1e-5
+      }
+
+    return if (abs(oldDelta) > tick * 2.0 && abs(position.profit) > 0.01) {
+      val valuePerPriceUnit = abs(position.profit / oldDelta)
+      targetDelta * valuePerPriceUnit
+    } else {
+      val rawPointValue = instrument?.effectivePointValue() ?: 1.0
+      val currencyAdjustedPointValue =
+        if (
+          instrument != null &&
+            instrument.pointValue <= 0.0 &&
+            instrument.quoteCurrency.equals("JPY", ignoreCase = true) &&
+            targetPrice > 10.0
+        ) {
+          rawPointValue / targetPrice
+        } else {
+          rawPointValue
+        }
+      targetDelta * position.volume * currencyAdjustedPointValue
+    }
+  }
+
+  fun evaluateStopProtection(
+    position: OpenPosition,
+    instrument: Instrument?,
+  ): StopProtectionInfo {
+    if (position.stopLoss <= 0.0 || position.openPrice <= 0.0) {
+      return StopProtectionInfo()
+    }
+    val tick =
+      when {
+        instrument != null && instrument.priceStep > 0.0 && instrument.priceStep.isFinite() ->
+          instrument.priceStep
+        instrument != null -> 10.0.pow(-instrument.digits.coerceIn(0, 8))
+        else -> 1e-5
+      }
+    val directionalDiff =
+      if (position.side == OrderSide.BUY) position.stopLoss - position.openPrice
+      else position.openPrice - position.stopLoss
+    val breakEvenTolerance = tick * 1.5
+
+    return when {
+      abs(directionalDiff) <= breakEvenTolerance -> {
+        StopProtectionInfo(status = StopProtectionStatus.BREAK_EVEN, lockedPnl = 0.0)
+      }
+      directionalDiff > breakEvenTolerance -> {
+        val locked = estimateMoneyDelta(position, position.stopLoss, instrument).coerceAtLeast(0.0)
+        StopProtectionInfo(status = StopProtectionStatus.STOP_PROFIT, lockedPnl = locked)
+      }
+      else -> StopProtectionInfo(status = StopProtectionStatus.NONE, lockedPnl = 0.0)
+    }
+  }
+
   fun estimateLivePositionMetrics(
     position: OpenPosition,
     quote: QuoteTick?,
@@ -473,41 +567,21 @@ object TradeCalculator {
       if (quote == null || livePrice <= 0.0 || position.openPrice <= 0.0) {
         position.profit
       } else {
-        val newDelta =
-          if (position.side == OrderSide.BUY) livePrice - position.openPrice
-          else position.openPrice - livePrice
-        val oldDelta =
-          if (position.currentPrice > 0.0) {
-            if (position.side == OrderSide.BUY) position.currentPrice - position.openPrice
-            else position.openPrice - position.currentPrice
-          } else {
-            0.0
-          }
-        val tick =
-          if (instrument != null) {
-            10.0.pow(-instrument.digits.coerceIn(0, 8))
-          } else {
-            1e-5
-          }
+        estimateMoneyDelta(position, livePrice, instrument)
+      }
 
-        if (abs(oldDelta) > tick * 2.0 && abs(position.profit) > 0.01) {
-          val valuePerPriceUnit = abs(position.profit / oldDelta)
-          newDelta * valuePerPriceUnit
-        } else {
-          val rawPointValue = instrument?.effectivePointValue() ?: 1.0
-          val currencyAdjustedPointValue =
-            if (
-              instrument != null &&
-                instrument.pointValue <= 0.0 &&
-                instrument.quoteCurrency.equals("JPY", ignoreCase = true) &&
-                livePrice > 10.0
-            ) {
-              rawPointValue / livePrice
-            } else {
-              rawPointValue
-            }
-          newDelta * position.volume * currencyAdjustedPointValue
-        }
+    val protection = evaluateStopProtection(position, instrument)
+    val slPnl =
+      if (position.stopLoss > 0.0 && position.openPrice > 0.0) {
+        estimateMoneyDelta(position, position.stopLoss, instrument)
+      } else {
+        null
+      }
+    val tpPnl =
+      if (position.takeProfit > 0.0 && position.openPrice > 0.0) {
+        estimateMoneyDelta(position, position.takeProfit, instrument)
+      } else {
+        null
       }
 
     return LivePositionMetrics(
@@ -516,6 +590,9 @@ object TradeCalculator {
       liveProfit = liveProfit,
       swap = position.swap,
       commission = position.commission,
+      stopProtection = protection,
+      slPnlAtStop = slPnl,
+      tpPnlAtTarget = tpPnl,
     )
   }
 
@@ -535,12 +612,16 @@ object TradeCalculator {
         totalSwap = 0.0,
         totalCommission = 0.0,
         totalCapital = serverEquity,
+        protectedPositionsCount = 0,
+        totalLockedProfit = 0.0,
       )
     }
 
     val floating = positionMetrics.sumOf { it.liveProfit }
     val swap = positionMetrics.sumOf { it.swap }
     val commission = positionMetrics.sumOf { it.commission }
+    val protectedMetrics = positionMetrics.filter { it.stopProtection.isProtected }
+    val totalLocked = protectedMetrics.sumOf { it.stopProtection.lockedPnl }
     return LiveCapitalSummary(
       balance = balance,
       currency = currency,
@@ -548,6 +629,8 @@ object TradeCalculator {
       totalSwap = swap,
       totalCommission = commission,
       totalCapital = balance + floating + swap + commission,
+      protectedPositionsCount = protectedMetrics.size,
+      totalLockedProfit = totalLocked,
     )
   }
 }

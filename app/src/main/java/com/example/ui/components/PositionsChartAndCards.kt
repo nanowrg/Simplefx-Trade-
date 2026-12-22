@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -29,6 +30,7 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -86,6 +88,7 @@ import com.example.domain.model.LivePositionMetrics
 import com.example.domain.model.OrderSide
 import com.example.domain.model.PositionActionState
 import com.example.domain.model.QuoteTick
+import com.example.domain.model.StopProtectionStatus
 import com.example.domain.model.TradeCalculator
 import com.example.ui.theme.LocalTradingColors
 import com.example.ui.theme.MonoNumericStyle
@@ -157,19 +160,34 @@ fun LiveCapitalHeaderCard(
         }
       }
 
-      FilledTonalIconButton(
-        onClick = onOpenSettings,
-        colors =
-          IconButtonDefaults.filledTonalIconButtonColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-          ),
-        modifier = Modifier.minimumInteractiveComponentSize().testTag("positions_settings_button"),
+      Surface(
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, tradingColors.subtleBorder.copy(alpha = 0.75f)),
+        modifier =
+          Modifier.minimumInteractiveComponentSize()
+            .size(48.dp)
+            .clip(CircleShape)
+            .clickable(onClick = onOpenSettings)
+            .testTag("positions_settings_button"),
       ) {
-        Icon(
-          imageVector = Icons.Outlined.Settings,
-          contentDescription = stringResource(R.string.settings_desc),
-        )
+        Box(contentAlignment = Alignment.Center) {
+          Icon(
+            imageVector = Icons.Outlined.Settings,
+            contentDescription = stringResource(R.string.settings_desc),
+            tint = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.size(21.dp),
+          )
+          if (hasCredentials) {
+            Box(
+              modifier =
+                Modifier.align(Alignment.TopEnd)
+                  .offset(x = (-10).dp, y = 10.dp)
+                  .size(7.dp)
+                  .background(MaterialTheme.colorScheme.primary, CircleShape)
+            )
+          }
+        }
       }
     }
 
@@ -286,6 +304,50 @@ fun LiveCapitalHeaderCard(
                 if (capitalSummary.totalSwap >= 0.0) tradingColors.profit else tradingColors.loss,
               modifier = Modifier.weight(1f),
             )
+          }
+
+          if (capitalSummary.protectedPositionsCount > 0) {
+            Surface(
+              shape = CircleShape,
+              color = tradingColors.profitContainer.copy(alpha = 0.72f),
+              border = BorderStroke(1.dp, tradingColors.profit.copy(alpha = 0.42f)),
+              modifier = Modifier.fillMaxWidth().testTag("protected_floor_banner"),
+            ) {
+              Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 7.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+              ) {
+                Row(
+                  verticalAlignment = Alignment.CenterVertically,
+                  horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                  Icon(
+                    imageVector = Icons.Rounded.Shield,
+                    contentDescription = null,
+                    tint = tradingColors.profit,
+                    modifier = Modifier.size(15.dp),
+                  )
+                  Text(
+                    text =
+                      "${stringResource(R.string.protected_floor_label)} (${capitalSummary.protectedPositionsCount})",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = tradingColors.onProfitContainer,
+                  )
+                }
+                Text(
+                  text =
+                    TradeCalculator.formatCurrencySigned(
+                      amount = capitalSummary.totalLockedProfit,
+                      isPositive = true,
+                      symbol = currencySymbol,
+                    ),
+                  style = MonoNumericStyle.copy(fontSize = 12.sp, fontWeight = FontWeight.Bold),
+                  color = tradingColors.profit,
+                )
+              }
+            }
           }
         }
       }
@@ -880,6 +942,39 @@ fun PositionDashboardCard(
               modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
             )
           }
+          if (metrics.stopProtection.isProtected) {
+            val isSp = metrics.stopProtection.status == StopProtectionStatus.STOP_PROFIT
+            Surface(
+              shape = CircleShape,
+              color = tradingColors.profitContainer.copy(alpha = 0.85f),
+              border = BorderStroke(1.dp, tradingColors.profit.copy(alpha = 0.45f)),
+              modifier = Modifier.testTag("stop_protection_badge_${pos.id}"),
+            ) {
+              Row(
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
+              ) {
+                Icon(
+                  imageVector = Icons.Rounded.Shield,
+                  contentDescription = if (isSp) "Stop Profit activo" else "Break-Even activo",
+                  tint = tradingColors.profit,
+                  modifier = Modifier.size(11.dp),
+                )
+                Text(
+                  text =
+                    if (isSp) {
+                      "SP ${TradeCalculator.formatCurrencySigned(metrics.stopProtection.lockedPnl, true, currencySymbol)}"
+                    } else {
+                      "BE"
+                    },
+                  style = MonoNumericStyle.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
+                  color = tradingColors.onProfitContainer,
+                  maxLines = 1,
+                )
+              }
+            }
+          }
         }
 
         Text(
@@ -911,19 +1006,38 @@ fun PositionDashboardCard(
           )
         }
 
+        val slLabelText =
+          when (metrics.stopProtection.status) {
+            StopProtectionStatus.STOP_PROFIT -> "SP / TP"
+            StopProtectionStatus.BREAK_EVEN -> "BE / TP"
+            StopProtectionStatus.NONE -> "SL / TP"
+          }
+        val slValueColor =
+          if (metrics.stopProtection.isProtected) tradingColors.profit
+          else MaterialTheme.colorScheme.onSurfaceVariant
+
         Column(
           horizontalAlignment = Alignment.End,
           verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
           Text(
-            text = "SL / TP",
+            text = slLabelText,
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color =
+              if (metrics.stopProtection.isProtected) tradingColors.profit
+              else MaterialTheme.colorScheme.onSurfaceVariant,
+            fontWeight =
+              if (metrics.stopProtection.isProtected) FontWeight.Bold else FontWeight.Normal,
           )
           Text(
             text = "${fmtPrice(pos.stopLoss)} / ${fmtPrice(pos.takeProfit)}",
-            style = MonoNumericStyle.copy(fontSize = 12.sp),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style =
+              MonoNumericStyle.copy(
+                fontSize = 12.sp,
+                fontWeight =
+                  if (metrics.stopProtection.isProtected) FontWeight.SemiBold else FontWeight.Normal,
+              ),
+            color = slValueColor,
           )
         }
       }

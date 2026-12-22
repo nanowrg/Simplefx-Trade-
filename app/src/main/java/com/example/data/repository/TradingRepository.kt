@@ -39,6 +39,7 @@ class TradingRepository(
     defaultRatio: Double,
     selectedTheme: AppThemeId,
     notificationsEnabled: Boolean,
+    instantOrderMode: Boolean,
   ) {
     apiClient.invalidateToken()
     prefs.saveSettings(
@@ -48,8 +49,15 @@ class TradingRepository(
       defaultRatio = defaultRatio,
       selectedTheme = selectedTheme,
       notificationsEnabled = notificationsEnabled,
+      instantOrderMode = instantOrderMode,
     )
   }
+
+  suspend fun updateQuickLotAndRatio(defaultLotSize: Double, defaultRatio: Double) =
+    prefs.updateQuickLotAndRatio(defaultLotSize, defaultRatio)
+
+  suspend fun updateInstantOrderMode(enabled: Boolean) =
+    prefs.updateInstantOrderMode(enabled)
 
   suspend fun updateTheme(themeId: AppThemeId) = prefs.updateTheme(themeId)
 

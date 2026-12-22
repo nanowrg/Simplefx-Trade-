@@ -1193,8 +1193,8 @@ fun EntryAndLevelsCard(
     modifier = modifier.fillMaxWidth(),
   ) {
     Column(
-      modifier = Modifier.fillMaxWidth().padding(18.dp),
-      verticalArrangement = Arrangement.spacedBy(14.dp),
+      modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 14.dp),
+      verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
       OutlinedTextField(
         value = entryPriceText,
@@ -1332,58 +1332,6 @@ fun EntryAndLevelsCard(
         },
         modifier = Modifier.fillMaxWidth().testTag("stop_loss_input"),
       )
-
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        Surface(
-          shape = CircleShape,
-          color = MaterialTheme.colorScheme.surfaceVariant,
-          modifier = Modifier.weight(1f),
-        ) {
-          Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-          ) {
-            Text(
-              text = stringResource(R.string.lot_size_label),
-              style = MaterialTheme.typography.labelMedium,
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-              text = String.format(Locale.US, "%.2f", lotSize),
-              style = MonoNumericStyle.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold),
-              color = MaterialTheme.colorScheme.onSurface,
-            )
-          }
-        }
-
-        Surface(
-          shape = CircleShape,
-          color = MaterialTheme.colorScheme.surfaceVariant,
-          modifier = Modifier.weight(1f),
-        ) {
-          Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-          ) {
-            Text(
-              text = stringResource(R.string.ratio_label),
-              style = MaterialTheme.typography.labelMedium,
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-              text = "1:$ratioFormatted",
-              style = MonoNumericStyle.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold),
-              color = MaterialTheme.colorScheme.onSurface,
-            )
-          }
-        }
-      }
 
       if (supportsPartialChoice) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

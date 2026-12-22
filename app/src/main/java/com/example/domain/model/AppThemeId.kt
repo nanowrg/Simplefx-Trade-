@@ -457,11 +457,36 @@ enum class AppThemeId(
         lossContainer = Color(0xFF421A24),
         onLossContainer = Color(0xFFFFD2DB),
       ),
+  ),
+  OBSIDIAN_LIME(
+    key = "obsidian_lime",
+    displayName = "Obsidian Lime",
+    isLight = false,
+    palette =
+      ThemePalette(
+        background = Color(0xFF0E0F0F),
+        surface = Color(0xFF1B1C20),
+        surfaceVariant = Color(0xFF25272C),
+        primary = Color(0xFFE2F15E),
+        onPrimary = Color(0xFF14160A),
+        secondary = Color(0xFFC9D957),
+        onSecondary = Color(0xFF14160A),
+        tertiary = Color(0xFF9EE89A),
+        onSurface = Color(0xFFF2F3F0),
+        onSurfaceVariant = Color(0xFFA7ACB5),
+        outline = Color(0xFF34373F),
+        profit = Color(0xFFB4EB7A),
+        profitContainer = Color(0xFF22351F),
+        onProfitContainer = Color(0xFFDCF7C1),
+        loss = Color(0xFFF594A2),
+        lossContainer = Color(0xFF422229),
+        onLossContainer = Color(0xFFFFD4DB),
+      ),
   );
 
   companion object {
     fun fromKey(key: String?): AppThemeId =
-      entries.firstOrNull { it.key == key } ?: TOKYO_NIGHT
+      entries.firstOrNull { it.key == key } ?: OBSIDIAN_LIME
   }
 }
 

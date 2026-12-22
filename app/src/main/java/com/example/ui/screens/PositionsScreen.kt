@@ -43,8 +43,8 @@ import com.example.domain.model.PositionActionState
 import com.example.ui.TradingUiState
 import com.example.ui.TradingViewModel
 import com.example.ui.components.ClosePositionBottomSheet
+import com.example.ui.components.EnhancedOpenPositionsChartCard
 import com.example.ui.components.LiveCapitalHeaderCard
-import com.example.ui.components.OpenPositionsChartCard
 import com.example.ui.components.PositionDashboardCard
 import com.example.ui.theme.LocalTradingColors
 import java.util.Locale
@@ -70,8 +70,8 @@ fun PositionsScreen(
       uiState.liveCapitalSummary.totalCommission
 
   val atmosphereColor =
-    if (netCapitalDelta >= 0.0) tradingColors.profit.copy(alpha = 0.08f)
-    else tradingColors.loss.copy(alpha = 0.08f)
+    if (netCapitalDelta >= 0.0) tradingColors.profit.copy(alpha = 0.07f)
+    else tradingColors.loss.copy(alpha = 0.07f)
 
   val currencySymbol =
     when (uiState.liveCapitalSummary.currency.uppercase(Locale.US)) {
@@ -93,9 +93,9 @@ fun PositionsScreen(
               Brush.radialGradient(
                 colors = listOf(atmosphereColor, Color.Transparent),
                 center = Offset(size.width * 0.5f, size.height * 0.12f),
-                radius = size.maxDimension * 0.68f,
+                radius = size.maxDimension * 0.65f,
               ),
-            radius = size.maxDimension * 0.68f,
+            radius = size.maxDimension * 0.65f,
             center = Offset(size.width * 0.5f, size.height * 0.12f),
           )
         }
@@ -107,7 +107,7 @@ fun PositionsScreen(
         Modifier.widthIn(max = 600.dp)
           .fillMaxSize()
           .verticalScroll(rememberScrollState())
-          .padding(horizontal = 20.dp, vertical = 14.dp),
+          .padding(horizontal = 16.dp, vertical = 10.dp),
       verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
       LiveCapitalHeaderCard(
@@ -115,7 +115,7 @@ fun PositionsScreen(
         accounts = uiState.accounts,
         capitalSummary = uiState.liveCapitalSummary,
         hasCredentials = uiState.settings.hasCredentials,
-        isRefreshing = uiState.isBalanceRefreshing || uiState.isLoadingPositions,
+        isRefreshing = uiState.isBalanceRefreshing,
         onSelectAccount = viewModel::selectAccount,
         onOpenSettings = onNavigateToSettings,
       )
@@ -145,7 +145,7 @@ fun PositionsScreen(
         )
       } else {
         val activeChartSym = uiState.activeChartSymbol
-        OpenPositionsChartCard(
+        EnhancedOpenPositionsChartCard(
           activeSymbol = activeChartSym,
           openSymbols = uiState.openPositionSymbols,
           allMetrics = uiState.openPositionMetrics,
@@ -156,6 +156,7 @@ fun PositionsScreen(
           selectedTimeframe = uiState.selectedChartTimeframe,
           isLoadingChart = uiState.isLoadingChart,
           chartError = uiState.chartError,
+          currencySymbol = currencySymbol,
           onSelectSymbol = viewModel::selectChartSymbol,
           onSelectTimeframe = viewModel::selectChartTimeframe,
         )
@@ -185,7 +186,7 @@ fun PositionsScreen(
         }
       }
 
-      Spacer(modifier = Modifier.height(12.dp))
+      Spacer(modifier = Modifier.height(10.dp))
     }
   }
 

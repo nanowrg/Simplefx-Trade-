@@ -36,6 +36,7 @@ class SettingsPreferences(private val context: Context) {
     val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
     val WATCHED_TP_TARGETS_JSON = stringPreferencesKey("watched_tp_targets_json")
     val EQUITY_HISTORY_JSON = stringPreferencesKey("equity_history_json")
+    val INSTANT_ORDER_MODE = booleanPreferencesKey("instant_order_mode")
   }
 
   val settingsFlow: Flow<UserSettings> =
@@ -50,6 +51,7 @@ class SettingsPreferences(private val context: Context) {
         selectedAccountLogin = prefs[Keys.SELECTED_ACCOUNT_LOGIN] ?: "",
         favoriteSymbols = prefs[Keys.FAVORITE_SYMBOLS] ?: emptySet(),
         notificationsEnabled = prefs[Keys.NOTIFICATIONS_ENABLED] ?: true,
+        instantOrderMode = prefs[Keys.INSTANT_ORDER_MODE] ?: false,
       )
     }
 
@@ -70,6 +72,7 @@ class SettingsPreferences(private val context: Context) {
     defaultRatio: Double,
     selectedTheme: AppThemeId,
     notificationsEnabled: Boolean,
+    instantOrderMode: Boolean,
   ) {
     context.dataStore.edit { prefs ->
       prefs[Keys.API_KEY_ID] = apiKeyId.trim()
@@ -78,7 +81,19 @@ class SettingsPreferences(private val context: Context) {
       prefs[Keys.DEFAULT_RATIO] = defaultRatio.coerceAtLeast(0.01)
       prefs[Keys.SELECTED_THEME] = selectedTheme.key
       prefs[Keys.NOTIFICATIONS_ENABLED] = notificationsEnabled
+      prefs[Keys.INSTANT_ORDER_MODE] = instantOrderMode
     }
+  }
+
+  suspend fun updateQuickLotAndRatio(defaultLotSize: Double, defaultRatio: Double) {
+    context.dataStore.edit { prefs ->
+      prefs[Keys.DEFAULT_LOT_SIZE] = defaultLotSize.coerceAtLeast(0.0001)
+      prefs[Keys.DEFAULT_RATIO] = defaultRatio.coerceAtLeast(0.01)
+    }
+  }
+
+  suspend fun updateInstantOrderMode(enabled: Boolean) {
+    context.dataStore.edit { prefs -> prefs[Keys.INSTANT_ORDER_MODE] = enabled }
   }
 
   suspend fun updateTheme(themeId: AppThemeId) {

@@ -110,6 +110,13 @@ data class TradingUiState(
       return level.takeIf { it > 0.0 }
     }
 
+  val favoriteInstruments: List<Instrument>
+    get() {
+      val favs = settings.favoriteSymbols
+      if (favs.isEmpty()) return emptyList()
+      return instruments.filter { it.symbol in favs }.sortedBy { it.symbol }
+    }
+
   val filteredInstruments: List<Instrument>
     get() {
       val query = searchQuery.trim().lowercase(Locale.US)
@@ -1287,6 +1294,7 @@ class TradingViewModel(application: Application) : AndroidViewModel(application)
     defaultRatio: Double,
     selectedTheme: AppThemeId,
     notificationsEnabled: Boolean,
+    instantOrderMode: Boolean,
   ) {
     viewModelScope.launch {
       repository.saveSettings(
@@ -1296,8 +1304,19 @@ class TradingViewModel(application: Application) : AndroidViewModel(application)
         defaultRatio = defaultRatio,
         selectedTheme = selectedTheme,
         notificationsEnabled = notificationsEnabled,
+        instantOrderMode = instantOrderMode,
       )
     }
+  }
+
+  fun updateQuickLotAndRatio(defaultLotSize: Double, defaultRatio: Double) {
+    viewModelScope.launch {
+      repository.updateQuickLotAndRatio(defaultLotSize, defaultRatio)
+    }
+  }
+
+  fun updateInstantOrderMode(enabled: Boolean) {
+    viewModelScope.launch { repository.updateInstantOrderMode(enabled) }
   }
 
   fun updateNotificationsEnabled(enabled: Boolean) {

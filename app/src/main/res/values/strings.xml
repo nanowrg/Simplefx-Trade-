@@ -44,4 +44,13 @@
     <string name="tp_execution_mode_label">Gestión en TP 1:1 (+0.02 L)</string>
     <string name="notifications_section">Notificaciones SL y TP</string>
     <string name="stop_loss_auto_cta">Auto</string>
+    <string name="instant_mode_label">Modo instantáneo</string>
+    <string name="instant_mode_desc">Envía órdenes LIMIT en 1 toque sin diálogo de confirmación.</string>
+    <string name="quick_params_title">Parámetros rápidos</string>
+    <string name="protected_floor_label">Piso asegurado</string>
+    <string name="stop_profit_badge">SP</string>
+    <string name="break_even_badge">BE</string>
+    <string name="chart_mode_candles">Velas</string>
+    <string name="chart_mode_line">Línea</string>
+    <string name="chart_reset_view">Encuadrar</string>
 </resources>
