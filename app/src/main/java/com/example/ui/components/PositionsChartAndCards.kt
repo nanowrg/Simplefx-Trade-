@@ -193,14 +193,32 @@ fun LiveCapitalHeaderCard(
 
     Spacer(modifier = Modifier.height(14.dp))
 
+    val capitalAccent =
+      if (!hasCredentials) MaterialTheme.colorScheme.primary
+      else if (totalLiveDelta >= 0.0) tradingColors.profit
+      else tradingColors.loss
+
     Box(modifier = Modifier.fillMaxWidth()) {
       Surface(
         shape = RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, tradingColors.subtleBorder.copy(alpha = 0.65f)),
+        color = Color.Transparent,
+        border =
+          BorderStroke(
+            width = 1.dp,
+            brush = bentoBorderGradient(tradingColors.subtleBorder, capitalAccent, accentAlpha = 0.50f),
+          ),
         modifier =
           Modifier.fillMaxWidth()
             .clip(RoundedCornerShape(28.dp))
+            .background(
+              brush =
+                bentoCardGradient(
+                  surface = MaterialTheme.colorScheme.surface,
+                  accent = capitalAccent,
+                  topAlpha = 0.20f,
+                  midAlpha = 0.07f,
+                ),
+            )
             .clickable(enabled = hasCredentials && accounts.size > 1) { showAccountMenu = true }
             .testTag("live_capital_card"),
       ) {
@@ -277,6 +295,7 @@ fun LiveCapitalHeaderCard(
                   "$0.00"
                 },
               valueColor = MaterialTheme.colorScheme.onSurface,
+              accentColor = MaterialTheme.colorScheme.primary,
               modifier = Modifier.weight(1f),
             )
             CapitalMetricPill(
@@ -288,6 +307,9 @@ fun LiveCapitalHeaderCard(
                   symbol = currencySymbol,
                 ),
               valueColor =
+                if (capitalSummary.totalFloatingProfit >= 0.0) tradingColors.profit
+                else tradingColors.loss,
+              accentColor =
                 if (capitalSummary.totalFloatingProfit >= 0.0) tradingColors.profit
                 else tradingColors.loss,
               modifier = Modifier.weight(1f),
@@ -302,6 +324,8 @@ fun LiveCapitalHeaderCard(
                 ),
               valueColor =
                 if (capitalSummary.totalSwap >= 0.0) tradingColors.profit else tradingColors.loss,
+              accentColor =
+                if (capitalSummary.totalSwap >= 0.0) tradingColors.profit else tradingColors.loss,
               modifier = Modifier.weight(1f),
             )
           }
@@ -309,9 +333,25 @@ fun LiveCapitalHeaderCard(
           if (capitalSummary.protectedPositionsCount > 0) {
             Surface(
               shape = CircleShape,
-              color = tradingColors.profitContainer.copy(alpha = 0.72f),
-              border = BorderStroke(1.dp, tradingColors.profit.copy(alpha = 0.42f)),
-              modifier = Modifier.fillMaxWidth().testTag("protected_floor_banner"),
+              color = Color.Transparent,
+              border =
+                BorderStroke(
+                  width = 1.dp,
+                  brush = bentoBorderGradient(tradingColors.subtleBorder, tradingColors.profit, accentAlpha = 0.58f),
+                ),
+              modifier =
+                Modifier.fillMaxWidth()
+                  .clip(CircleShape)
+                  .background(
+                    brush =
+                      bentoPillGradient(
+                        container = tradingColors.profitContainer.copy(alpha = 0.88f),
+                        accent = tradingColors.profit,
+                        startAlpha = 0.28f,
+                        endAlpha = 0.06f,
+                      ),
+                  )
+                  .testTag("protected_floor_banner"),
             ) {
               Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 7.dp),
@@ -382,12 +422,30 @@ private fun CapitalMetricPill(
   label: String,
   value: String,
   valueColor: Color,
+  accentColor: Color = valueColor,
   modifier: Modifier = Modifier,
 ) {
+  val tradingColors = LocalTradingColors.current
   Surface(
-    shape = RoundedCornerShape(18.dp),
-    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-    modifier = modifier,
+    shape = RoundedCornerShape(20.dp),
+    color = Color.Transparent,
+    border =
+      BorderStroke(
+        width = 1.dp,
+        brush = bentoBorderGradient(tradingColors.subtleBorder, accentColor, accentAlpha = 0.32f),
+      ),
+    modifier =
+      modifier
+        .clip(RoundedCornerShape(20.dp))
+        .background(
+          brush =
+            bentoPillGradient(
+              container = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.62f),
+              accent = accentColor,
+              startAlpha = 0.20f,
+              endAlpha = 0.04f,
+            ),
+        ),
   ) {
     Column(
       modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
@@ -897,10 +955,27 @@ fun PositionDashboardCard(
     else "—"
 
   Surface(
-    shape = RoundedCornerShape(26.dp),
-    color = MaterialTheme.colorScheme.surface,
-    border = BorderStroke(1.dp, tradingColors.subtleBorder.copy(alpha = 0.65f)),
-    modifier = modifier.fillMaxWidth().testTag("position_card_${pos.id}"),
+    shape = RoundedCornerShape(28.dp),
+    color = Color.Transparent,
+    border =
+      BorderStroke(
+        width = 1.dp,
+        brush = bentoBorderGradient(tradingColors.subtleBorder, netColor, accentAlpha = 0.48f),
+      ),
+    modifier =
+      modifier
+        .fillMaxWidth()
+        .clip(RoundedCornerShape(28.dp))
+        .background(
+          brush =
+            bentoCardGradient(
+              surface = MaterialTheme.colorScheme.surface,
+              accent = netColor,
+              topAlpha = 0.17f,
+              midAlpha = 0.05f,
+            ),
+        )
+        .testTag("position_card_${pos.id}"),
   ) {
     Column(
       modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -946,9 +1021,24 @@ fun PositionDashboardCard(
             val isSp = metrics.stopProtection.status == StopProtectionStatus.STOP_PROFIT
             Surface(
               shape = CircleShape,
-              color = tradingColors.profitContainer.copy(alpha = 0.85f),
-              border = BorderStroke(1.dp, tradingColors.profit.copy(alpha = 0.45f)),
-              modifier = Modifier.testTag("stop_protection_badge_${pos.id}"),
+              color = Color.Transparent,
+              border =
+                BorderStroke(
+                  width = 1.dp,
+                  brush = bentoBorderGradient(tradingColors.subtleBorder, tradingColors.profit, accentAlpha = 0.55f),
+                ),
+              modifier =
+                Modifier.clip(CircleShape)
+                  .background(
+                    brush =
+                      bentoPillGradient(
+                        container = tradingColors.profitContainer.copy(alpha = 0.9f),
+                        accent = tradingColors.profit,
+                        startAlpha = 0.28f,
+                        endAlpha = 0.08f,
+                      ),
+                  )
+                  .testTag("stop_protection_badge_${pos.id}"),
             ) {
               Row(
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
@@ -1046,13 +1136,25 @@ fun PositionDashboardCard(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
       ) {
+        val floatAccent = if (metrics.liveProfit >= 0.0) tradingColors.profit else tradingColors.loss
         Surface(
-          shape = RoundedCornerShape(14.dp),
-          color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-          modifier = Modifier.weight(1f),
+          shape = RoundedCornerShape(16.dp),
+          color = Color.Transparent,
+          modifier =
+            Modifier.weight(1f)
+              .clip(RoundedCornerShape(16.dp))
+              .background(
+                brush =
+                  bentoPillGradient(
+                    container = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.52f),
+                    accent = floatAccent,
+                    startAlpha = 0.20f,
+                    endAlpha = 0.04f,
+                  ),
+              ),
         ) {
           Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
           ) {
             Text(
@@ -1068,15 +1170,27 @@ fun PositionDashboardCard(
                   currencySymbol,
                 ),
               style = MonoNumericStyle.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
-              color = if (metrics.liveProfit >= 0.0) tradingColors.profit else tradingColors.loss,
+              color = floatAccent,
             )
           }
         }
 
+        val swapAccent = if (metrics.swap >= 0.0) tradingColors.profit else tradingColors.loss
         Surface(
-          shape = RoundedCornerShape(14.dp),
-          color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-          modifier = Modifier.weight(1f),
+          shape = RoundedCornerShape(16.dp),
+          color = Color.Transparent,
+          modifier =
+            Modifier.weight(1f)
+              .clip(RoundedCornerShape(16.dp))
+              .background(
+                brush =
+                  bentoPillGradient(
+                    container = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.52f),
+                    accent = swapAccent,
+                    startAlpha = 0.20f,
+                    endAlpha = 0.04f,
+                  ),
+              ),
         ) {
           Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),

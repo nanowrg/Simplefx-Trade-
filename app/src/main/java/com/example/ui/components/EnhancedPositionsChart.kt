@@ -216,11 +216,35 @@ fun EnhancedOpenPositionsChartCard(
       }.take(2)
     }
 
+  val symbolNetPnl = remember(chartPositions) { chartPositions.sumOf { it.netPnl } }
+  val chartAccent =
+    when {
+      chartPositions.isEmpty() -> MaterialTheme.colorScheme.primary
+      symbolNetPnl >= 0.0 -> tradingColors.profit
+      else -> tradingColors.loss
+    }
   Surface(
     shape = RoundedCornerShape(28.dp),
-    color = MaterialTheme.colorScheme.surface,
-    border = BorderStroke(1.dp, tradingColors.subtleBorder.copy(alpha = 0.65f)),
-    modifier = modifier.fillMaxWidth().testTag("open_positions_chart_card"),
+    color = Color.Transparent,
+    border =
+      BorderStroke(
+        width = 1.dp,
+        brush = bentoBorderGradient(tradingColors.subtleBorder, chartAccent, accentAlpha = 0.44f),
+      ),
+    modifier =
+      modifier
+        .fillMaxWidth()
+        .clip(RoundedCornerShape(28.dp))
+        .background(
+          brush =
+            bentoCardGradient(
+              surface = MaterialTheme.colorScheme.surface,
+              accent = chartAccent,
+              topAlpha = 0.14f,
+              midAlpha = 0.04f,
+            ),
+        )
+        .testTag("open_positions_chart_card"),
   ) {
     Column(
       modifier = Modifier.fillMaxWidth().padding(14.dp),

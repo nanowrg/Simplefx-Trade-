@@ -29,8 +29,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -46,6 +49,8 @@ import com.example.ui.components.ClosePositionBottomSheet
 import com.example.ui.components.EnhancedOpenPositionsChartCard
 import com.example.ui.components.LiveCapitalHeaderCard
 import com.example.ui.components.PositionDashboardCard
+import com.example.ui.components.bentoBorderGradient
+import com.example.ui.components.bentoCardGradient
 import com.example.ui.theme.LocalTradingColors
 import java.util.Locale
 
@@ -222,9 +227,24 @@ private fun EmptyDashboardCard(
   val tradingColors = LocalTradingColors.current
   Surface(
     shape = RoundedCornerShape(28.dp),
-    color = MaterialTheme.colorScheme.surface,
-    border = androidx.compose.foundation.BorderStroke(1.dp, tradingColors.subtleBorder.copy(alpha = 0.65f)),
-    modifier = Modifier.fillMaxWidth(),
+    color = Color.Transparent,
+    border =
+      BorderStroke(
+        width = 1.dp,
+        brush = bentoBorderGradient(tradingColors.subtleBorder, MaterialTheme.colorScheme.primary, accentAlpha = 0.42f),
+      ),
+    modifier =
+      Modifier.fillMaxWidth()
+        .clip(RoundedCornerShape(28.dp))
+        .background(
+          brush =
+            bentoCardGradient(
+              surface = MaterialTheme.colorScheme.surface,
+              accent = MaterialTheme.colorScheme.primary,
+              topAlpha = 0.14f,
+              midAlpha = 0.04f,
+            ),
+        ),
   ) {
     Column(
       modifier = Modifier.fillMaxWidth().padding(24.dp),

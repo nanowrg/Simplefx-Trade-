@@ -35,7 +35,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -47,6 +49,51 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.domain.model.OrderSide
 import com.example.ui.theme.LocalTradingColors
+
+/**
+ * Builds a smooth opaque diagonal tonal gradient for rounded cards based on an accent color.
+ * Keeps contrast readable across all dark and light themes.
+ */
+fun bentoCardGradient(
+  surface: Color,
+  accent: Color,
+  topAlpha: Float = 0.17f,
+  midAlpha: Float = 0.06f,
+  endColor: Color = surface,
+): Brush =
+  Brush.linearGradient(
+    colorStops =
+      arrayOf(
+        0.0f to lerp(surface, accent, topAlpha),
+        0.5f to lerp(surface, accent, midAlpha),
+        1.0f to endColor,
+      ),
+  )
+
+/**
+ * Builds a subtle diagonal hairline border gradient tinted with the card's contextual accent.
+ */
+fun bentoBorderGradient(
+  baseBorder: Color,
+  accent: Color,
+  accentAlpha: Float = 0.48f,
+): Brush =
+  Brush.linearGradient(
+    colors = listOf(accent.copy(alpha = accentAlpha), baseBorder.copy(alpha = 0.38f)),
+  )
+
+/**
+ * Builds a soft diagonal tonal gradient for compact metric pills and badges.
+ */
+fun bentoPillGradient(
+  container: Color,
+  accent: Color,
+  startAlpha: Float = 0.24f,
+  endAlpha: Float = 0.06f,
+): Brush =
+  Brush.linearGradient(
+    colors = listOf(lerp(container, accent, startAlpha), lerp(container, accent, endAlpha)),
+  )
 
 /**
  * High-contrast twin-pill BUY / SELL segmented switch inspired by the matte bento aesthetic.

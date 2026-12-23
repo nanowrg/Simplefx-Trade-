@@ -294,11 +294,24 @@ fun CompactCapitalEquityCard(
     Box(modifier = Modifier.fillMaxWidth()) {
       Surface(
         shape = RoundedCornerShape(28.dp),
-        color = surfaceColor,
-        border = BorderStroke(1.dp, tradingColors.subtleBorder.copy(alpha = 0.65f)),
+        color = Color.Transparent,
+        border =
+          BorderStroke(
+            width = 1.dp,
+            brush = bentoBorderGradient(tradingColors.subtleBorder, curveColor, accentAlpha = 0.50f),
+          ),
         modifier =
           Modifier.fillMaxWidth()
             .clip(RoundedCornerShape(28.dp))
+            .background(
+              brush =
+                bentoCardGradient(
+                  surface = surfaceColor,
+                  accent = curveColor,
+                  topAlpha = 0.20f,
+                  midAlpha = 0.07f,
+                ),
+            )
             .clickable(enabled = hasCredentials) {
               if (accounts.size > 1) showAccountMenu = true else onRefreshBalance()
             }
@@ -625,25 +638,39 @@ fun CompactInstrumentQuoteCard(
       else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 
+  val cardAccent = if (direction != TickDirection.NEUTRAL) flashTint else catColor
   Surface(
     shape = RoundedCornerShape(28.dp),
-    color = MaterialTheme.colorScheme.surface,
+    color = Color.Transparent,
     border =
       BorderStroke(
         width = 1.dp,
-        color =
-          if (direction != TickDirection.NEUTRAL) {
-            flashTint.copy(alpha = (0.35f + flashAlpha.value * 2f).coerceAtMost(0.85f))
-          } else {
-            tradingColors.subtleBorder.copy(alpha = 0.65f)
-          },
+        brush =
+          bentoBorderGradient(
+            baseBorder = tradingColors.subtleBorder,
+            accent = cardAccent,
+            accentAlpha =
+              if (direction != TickDirection.NEUTRAL) {
+                (0.45f + flashAlpha.value * 2f).coerceAtMost(0.90f)
+              } else {
+                0.45f
+              },
+          ),
       ),
     modifier = modifier.fillMaxWidth().testTag("instrument_selector_button"),
   ) {
     Row(
       modifier =
         Modifier.fillMaxWidth()
-          .background(flashTint.copy(alpha = flashAlpha.value))
+          .background(
+            brush =
+              bentoCardGradient(
+                surface = MaterialTheme.colorScheme.surface,
+                accent = cardAccent,
+                topAlpha = 0.18f + flashAlpha.value * 0.45f,
+                midAlpha = 0.06f + flashAlpha.value * 0.20f,
+              ),
+          )
           .padding(start = 4.dp, end = 10.dp, top = 6.dp, bottom = 6.dp),
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.SpaceBetween,
@@ -760,13 +787,37 @@ fun CompactInstrumentQuoteCard(
 
         // Right side: Live price tap target to fill Entry in 1 tap
         Surface(
-          shape = RoundedCornerShape(18.dp),
-          color =
-            if (quote != null) directionColor.copy(alpha = 0.10f)
-            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+          shape = RoundedCornerShape(20.dp),
+          color = Color.Transparent,
+          border =
+            if (quote != null) {
+              BorderStroke(
+                width = 1.dp,
+                brush = bentoBorderGradient(tradingColors.subtleBorder, directionColor, accentAlpha = 0.42f),
+              )
+            } else null,
           modifier =
             Modifier.minimumInteractiveComponentSize()
-              .clip(RoundedCornerShape(18.dp))
+              .clip(RoundedCornerShape(20.dp))
+              .background(
+                brush =
+                  if (quote != null) {
+                    bentoPillGradient(
+                      container = MaterialTheme.colorScheme.surface,
+                      accent = directionColor,
+                      startAlpha = 0.22f,
+                      endAlpha = 0.08f,
+                    )
+                  } else {
+                    Brush.linearGradient(
+                      colors =
+                        listOf(
+                          MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                          MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f),
+                        ),
+                    )
+                  },
+              )
               .clickable(enabled = quote != null) {
                 quote?.let {
                   haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -834,19 +885,40 @@ fun FavoritesQuickRow(
       val selected = inst.symbol == selectedSymbol
       Surface(
         shape = CircleShape,
-        color =
-          if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
-          else MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
+        color = Color.Transparent,
         border =
           BorderStroke(
             width = 1.dp,
-            color =
-              if (selected) MaterialTheme.colorScheme.primary
-              else tradingColors.subtleBorder.copy(alpha = 0.55f),
+            brush =
+              if (selected) {
+                bentoBorderGradient(tradingColors.subtleBorder, MaterialTheme.colorScheme.primary, accentAlpha = 0.65f)
+              } else {
+                Brush.linearGradient(
+                  listOf(tradingColors.subtleBorder.copy(alpha = 0.55f), tradingColors.subtleBorder.copy(alpha = 0.30f)),
+                )
+              },
           ),
         modifier =
           Modifier.minimumInteractiveComponentSize()
             .clip(CircleShape)
+            .background(
+              brush =
+                if (selected) {
+                  bentoPillGradient(
+                    container = MaterialTheme.colorScheme.surface,
+                    accent = MaterialTheme.colorScheme.primary,
+                    startAlpha = 0.28f,
+                    endAlpha = 0.12f,
+                  )
+                } else {
+                  Brush.linearGradient(
+                    listOf(
+                      MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                      MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                    ),
+                  )
+                },
+            )
             .clickable {
               if (!selected) {
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -893,13 +965,29 @@ fun CompactPnlStrip(
     horizontalArrangement = Arrangement.spacedBy(10.dp),
   ) {
     Surface(
-      shape = CircleShape,
-      color = tradingColors.lossContainer.copy(alpha = 0.72f),
-      border = BorderStroke(1.dp, tradingColors.loss.copy(alpha = 0.35f)),
-      modifier = Modifier.weight(1f).testTag("loss_preview_card"),
+      shape = RoundedCornerShape(22.dp),
+      color = Color.Transparent,
+      border =
+        BorderStroke(
+          width = 1.dp,
+          brush = bentoBorderGradient(tradingColors.subtleBorder, tradingColors.loss, accentAlpha = 0.55f),
+        ),
+      modifier =
+        Modifier.weight(1f)
+          .clip(RoundedCornerShape(22.dp))
+          .background(
+            brush =
+              bentoPillGradient(
+                container = tradingColors.lossContainer.copy(alpha = 0.88f),
+                accent = tradingColors.loss,
+                startAlpha = 0.26f,
+                endAlpha = 0.05f,
+              ),
+          )
+          .testTag("loss_preview_card"),
     ) {
       Row(
-        modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+        modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
       ) {
@@ -907,7 +995,7 @@ fun CompactPnlStrip(
           text = "SL",
           style = MaterialTheme.typography.labelSmall,
           fontWeight = FontWeight.SemiBold,
-          color = tradingColors.onLossContainer.copy(alpha = 0.8f),
+          color = tradingColors.onLossContainer.copy(alpha = 0.85f),
         )
         AnimatedContent(
           targetState = lossText,
@@ -925,13 +1013,29 @@ fun CompactPnlStrip(
     }
 
     Surface(
-      shape = CircleShape,
-      color = tradingColors.profitContainer.copy(alpha = 0.72f),
-      border = BorderStroke(1.dp, tradingColors.profit.copy(alpha = 0.35f)),
-      modifier = Modifier.weight(1f).testTag("profit_preview_card"),
+      shape = RoundedCornerShape(22.dp),
+      color = Color.Transparent,
+      border =
+        BorderStroke(
+          width = 1.dp,
+          brush = bentoBorderGradient(tradingColors.subtleBorder, tradingColors.profit, accentAlpha = 0.55f),
+        ),
+      modifier =
+        Modifier.weight(1f)
+          .clip(RoundedCornerShape(22.dp))
+          .background(
+            brush =
+              bentoPillGradient(
+                container = tradingColors.profitContainer.copy(alpha = 0.88f),
+                accent = tradingColors.profit,
+                startAlpha = 0.26f,
+                endAlpha = 0.05f,
+              ),
+          )
+          .testTag("profit_preview_card"),
     ) {
       Row(
-        modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+        modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
       ) {
@@ -939,7 +1043,7 @@ fun CompactPnlStrip(
           text = "TP",
           style = MaterialTheme.typography.labelSmall,
           fontWeight = FontWeight.SemiBold,
-          color = tradingColors.onProfitContainer.copy(alpha = 0.8f),
+          color = tradingColors.onProfitContainer.copy(alpha = 0.85f),
         )
         AnimatedContent(
           targetState = profitText,

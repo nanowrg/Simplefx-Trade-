@@ -1186,11 +1186,28 @@ fun EntryAndLevelsCard(
   val showAutoSlPill =
     autoSlFormatted != null && stopLossText != autoSlFormatted
 
+  val sideAccent = if (calculation.side == OrderSide.BUY) tradingColors.profit else tradingColors.loss
   Surface(
     shape = RoundedCornerShape(28.dp),
-    color = MaterialTheme.colorScheme.surface,
-    border = BorderStroke(1.dp, tradingColors.subtleBorder.copy(alpha = 0.65f)),
-    modifier = modifier.fillMaxWidth(),
+    color = Color.Transparent,
+    border =
+      BorderStroke(
+        width = 1.dp,
+        brush = bentoBorderGradient(tradingColors.subtleBorder, sideAccent, accentAlpha = 0.44f),
+      ),
+    modifier =
+      modifier
+        .fillMaxWidth()
+        .clip(RoundedCornerShape(28.dp))
+        .background(
+          brush =
+            bentoCardGradient(
+              surface = MaterialTheme.colorScheme.surface,
+              accent = sideAccent,
+              topAlpha = 0.14f,
+              midAlpha = 0.05f,
+            ),
+        ),
   ) {
     Column(
       modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 14.dp),
@@ -1552,10 +1569,25 @@ private fun AutoLevelPill(
   modifier: Modifier = Modifier,
 ) {
   Surface(
-    shape = RoundedCornerShape(20.dp),
-    color = containerColor,
-    border = BorderStroke(1.dp, accentColor.copy(alpha = 0.35f)),
-    modifier = modifier,
+    shape = RoundedCornerShape(22.dp),
+    color = Color.Transparent,
+    border =
+      BorderStroke(
+        width = 1.dp,
+        brush = bentoBorderGradient(MaterialTheme.colorScheme.outlineVariant, accentColor, accentAlpha = 0.52f),
+      ),
+    modifier =
+      modifier
+        .clip(RoundedCornerShape(22.dp))
+        .background(
+          brush =
+            bentoPillGradient(
+              container = containerColor,
+              accent = accentColor,
+              startAlpha = 0.28f,
+              endAlpha = 0.06f,
+            ),
+        ),
   ) {
     Column(
       modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
