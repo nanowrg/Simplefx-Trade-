@@ -15,6 +15,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -225,18 +226,41 @@ fun CompactCapitalEquityCard(
         )
       }
 
+      val isLight = isCurrentThemeLight()
+      val haptics = LocalHapticFeedback.current
+      val quickInteraction = remember { MutableInteractionSource() }
+      val settingsInteraction = remember { MutableInteractionSource() }
+
       Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
       ) {
         Surface(
           shape = CircleShape,
-          color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
-          border = BorderStroke(1.dp, tradingColors.subtleBorder.copy(alpha = 0.45f)),
+          color = Color.Transparent,
+          border =
+            BorderStroke(
+              1.dp,
+              bentoBorderGradient(tradingColors.subtleBorder, MaterialTheme.colorScheme.primary, accentAlpha = 0.36f, isLight = isLight),
+            ),
           modifier =
             Modifier.minimumInteractiveComponentSize()
+              .springPressScale(quickInteraction, pressedScale = 0.94f)
               .clip(CircleShape)
-              .clickable(onClick = onOpenQuickParams)
+              .background(
+                bentoPillGradient(
+                  container = MaterialTheme.colorScheme.surfaceVariant,
+                  accent = MaterialTheme.colorScheme.primary,
+                  startAlpha = 0.16f,
+                  endAlpha = 0.04f,
+                  glassOpacity = if (isLight) 0.90f else 0.76f,
+                ),
+              )
+              .liquidGlassSheen(isLight)
+              .clickable(interactionSource = quickInteraction, indication = null) {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onOpenQuickParams()
+              }
               .testTag("quick_params_button"),
         ) {
           Row(
@@ -260,13 +284,31 @@ fun CompactCapitalEquityCard(
 
         Surface(
           shape = CircleShape,
-          color = MaterialTheme.colorScheme.surface,
-          border = BorderStroke(1.dp, tradingColors.subtleBorder.copy(alpha = 0.75f)),
+          color = Color.Transparent,
+          border =
+            BorderStroke(
+              1.dp,
+              bentoBorderGradient(tradingColors.subtleBorder, MaterialTheme.colorScheme.primary, accentAlpha = 0.30f, isLight = isLight),
+            ),
           modifier =
             Modifier.minimumInteractiveComponentSize()
               .size(48.dp)
+              .springPressScale(settingsInteraction, pressedScale = 0.92f)
               .clip(CircleShape)
-              .clickable(onClick = onOpenSettings)
+              .background(
+                bentoPillGradient(
+                  container = MaterialTheme.colorScheme.surface,
+                  accent = MaterialTheme.colorScheme.primary,
+                  startAlpha = 0.14f,
+                  endAlpha = 0.03f,
+                  glassOpacity = if (isLight) 0.92f else 0.78f,
+                ),
+              )
+              .liquidGlassSheen(isLight)
+              .clickable(interactionSource = settingsInteraction, indication = null) {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onOpenSettings()
+              }
               .testTag("settings_button"),
         ) {
           Box(contentAlignment = Alignment.Center) {
@@ -277,12 +319,11 @@ fun CompactCapitalEquityCard(
               modifier = Modifier.size(21.dp),
             )
             if (hasCredentials) {
-              Box(
-                modifier =
-                  Modifier.align(Alignment.TopEnd)
-                    .offset(x = (-10).dp, y = 10.dp)
-                    .size(7.dp)
-                    .background(MaterialTheme.colorScheme.primary, CircleShape)
+              LivePulseDot(
+                color = MaterialTheme.colorScheme.primary,
+                dotSize = 6.dp,
+                active = true,
+                modifier = Modifier.align(Alignment.TopEnd).offset(x = (-6).dp, y = 6.dp),
               )
             }
           }
@@ -291,6 +332,7 @@ fun CompactCapitalEquityCard(
     }
 
     // Unified Capital + Live Animated Equity Curve Card
+    val isLightCard = isCurrentThemeLight()
     Box(modifier = Modifier.fillMaxWidth()) {
       Surface(
         shape = RoundedCornerShape(28.dp),
@@ -298,19 +340,17 @@ fun CompactCapitalEquityCard(
         border =
           BorderStroke(
             width = 1.dp,
-            brush = bentoBorderGradient(tradingColors.subtleBorder, curveColor, accentAlpha = 0.50f),
+            brush = bentoBorderGradient(tradingColors.subtleBorder, curveColor, accentAlpha = 0.50f, isLight = isLightCard),
           ),
         modifier =
           Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(28.dp))
-            .background(
-              brush =
-                bentoCardGradient(
-                  surface = surfaceColor,
-                  accent = curveColor,
-                  topAlpha = 0.20f,
-                  midAlpha = 0.07f,
-                ),
+            .liquidGlassCard(
+              shape = RoundedCornerShape(28.dp),
+              surface = surfaceColor,
+              accent = curveColor,
+              isLight = isLightCard,
+              topAlpha = 0.20f,
+              midAlpha = 0.07f,
             )
             .clickable(enabled = hasCredentials) {
               if (accounts.size > 1) showAccountMenu = true else onRefreshBalance()
@@ -329,15 +369,12 @@ fun CompactCapitalEquityCard(
             Column(modifier = Modifier.weight(1f)) {
               Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
               ) {
-                Box(
-                  modifier =
-                    Modifier.size(7.dp)
-                      .background(
-                        color = if (hasCredentials) curveColor else onSurfaceVariant.copy(alpha = 0.45f),
-                        shape = CircleShape,
-                      )
+                LivePulseDot(
+                  color = if (hasCredentials) curveColor else onSurfaceVariant.copy(alpha = 0.45f),
+                  dotSize = 6.dp,
+                  active = hasCredentials,
                 )
                 Text(
                   text =
@@ -638,6 +675,7 @@ fun CompactInstrumentQuoteCard(
       else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 
+  val isLightInst = isCurrentThemeLight()
   val cardAccent = if (direction != TickDirection.NEUTRAL) flashTint else catColor
   Surface(
     shape = RoundedCornerShape(28.dp),
@@ -655,6 +693,7 @@ fun CompactInstrumentQuoteCard(
               } else {
                 0.45f
               },
+            isLight = isLightInst,
           ),
       ),
     modifier = modifier.fillMaxWidth().testTag("instrument_selector_button"),
@@ -662,14 +701,13 @@ fun CompactInstrumentQuoteCard(
     Row(
       modifier =
         Modifier.fillMaxWidth()
-          .background(
-            brush =
-              bentoCardGradient(
-                surface = MaterialTheme.colorScheme.surface,
-                accent = cardAccent,
-                topAlpha = 0.18f + flashAlpha.value * 0.45f,
-                midAlpha = 0.06f + flashAlpha.value * 0.20f,
-              ),
+          .liquidGlassCard(
+            shape = RoundedCornerShape(28.dp),
+            surface = MaterialTheme.colorScheme.surface,
+            accent = cardAccent,
+            isLight = isLightInst,
+            topAlpha = 0.18f + flashAlpha.value * 0.45f,
+            midAlpha = 0.06f + flashAlpha.value * 0.20f,
           )
           .padding(start = 4.dp, end = 10.dp, top = 6.dp, bottom = 6.dp),
       verticalAlignment = Alignment.CenterVertically,
@@ -765,14 +803,12 @@ fun CompactInstrumentQuoteCard(
               verticalAlignment = Alignment.CenterVertically,
               horizontalArrangement = Arrangement.spacedBy(5.dp),
             ) {
-              Box(
-                modifier =
-                  Modifier.size(6.dp)
-                    .background(
-                      if (streamStatus == QuoteStreamStatus.LIVE) tradingColors.profit
-                      else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                      CircleShape,
-                    )
+              LivePulseDot(
+                color =
+                  if (streamStatus == QuoteStreamStatus.LIVE) tradingColors.profit
+                  else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                dotSize = 6.dp,
+                active = streamStatus == QuoteStreamStatus.LIVE,
               )
               Text(
                 text = selectedInstrument.category.label,
@@ -964,13 +1000,14 @@ fun CompactPnlStrip(
     modifier = modifier.fillMaxWidth(),
     horizontalArrangement = Arrangement.spacedBy(10.dp),
   ) {
+    val isLightPnl = isCurrentThemeLight()
     Surface(
       shape = RoundedCornerShape(22.dp),
       color = Color.Transparent,
       border =
         BorderStroke(
           width = 1.dp,
-          brush = bentoBorderGradient(tradingColors.subtleBorder, tradingColors.loss, accentAlpha = 0.55f),
+          brush = bentoBorderGradient(tradingColors.subtleBorder, tradingColors.loss, accentAlpha = 0.55f, isLight = isLightPnl),
         ),
       modifier =
         Modifier.weight(1f)
@@ -982,8 +1019,10 @@ fun CompactPnlStrip(
                 accent = tradingColors.loss,
                 startAlpha = 0.26f,
                 endAlpha = 0.05f,
+                glassOpacity = if (isLightPnl) 0.90f else 0.84f,
               ),
           )
+          .liquidGlassSheen(isLightPnl)
           .testTag("loss_preview_card"),
     ) {
       Row(
@@ -1018,7 +1057,7 @@ fun CompactPnlStrip(
       border =
         BorderStroke(
           width = 1.dp,
-          brush = bentoBorderGradient(tradingColors.subtleBorder, tradingColors.profit, accentAlpha = 0.55f),
+          brush = bentoBorderGradient(tradingColors.subtleBorder, tradingColors.profit, accentAlpha = 0.55f, isLight = isLightPnl),
         ),
       modifier =
         Modifier.weight(1f)
@@ -1030,8 +1069,10 @@ fun CompactPnlStrip(
                 accent = tradingColors.profit,
                 startAlpha = 0.26f,
                 endAlpha = 0.05f,
+                glassOpacity = if (isLightPnl) 0.90f else 0.84f,
               ),
           )
+          .liquidGlassSheen(isLightPnl)
           .testTag("profit_preview_card"),
     ) {
       Row(

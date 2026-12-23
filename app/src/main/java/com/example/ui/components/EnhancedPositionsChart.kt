@@ -216,6 +216,7 @@ fun EnhancedOpenPositionsChartCard(
       }.take(2)
     }
 
+  val isLightChart = isCurrentThemeLight()
   val symbolNetPnl = remember(chartPositions) { chartPositions.sumOf { it.netPnl } }
   val chartAccent =
     when {
@@ -229,20 +230,18 @@ fun EnhancedOpenPositionsChartCard(
     border =
       BorderStroke(
         width = 1.dp,
-        brush = bentoBorderGradient(tradingColors.subtleBorder, chartAccent, accentAlpha = 0.44f),
+        brush = bentoBorderGradient(tradingColors.subtleBorder, chartAccent, accentAlpha = 0.44f, isLight = isLightChart),
       ),
     modifier =
       modifier
         .fillMaxWidth()
-        .clip(RoundedCornerShape(28.dp))
-        .background(
-          brush =
-            bentoCardGradient(
-              surface = MaterialTheme.colorScheme.surface,
-              accent = chartAccent,
-              topAlpha = 0.14f,
-              midAlpha = 0.04f,
-            ),
+        .liquidGlassCard(
+          shape = RoundedCornerShape(28.dp),
+          surface = MaterialTheme.colorScheme.surface,
+          accent = chartAccent,
+          isLight = isLightChart,
+          topAlpha = 0.14f,
+          midAlpha = 0.04f,
         )
         .testTag("open_positions_chart_card"),
   ) {

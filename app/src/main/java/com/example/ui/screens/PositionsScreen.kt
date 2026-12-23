@@ -49,8 +49,10 @@ import com.example.ui.components.ClosePositionBottomSheet
 import com.example.ui.components.EnhancedOpenPositionsChartCard
 import com.example.ui.components.LiveCapitalHeaderCard
 import com.example.ui.components.PositionDashboardCard
+import com.example.ui.components.ambientGlassBackdrop
 import com.example.ui.components.bentoBorderGradient
-import com.example.ui.components.bentoCardGradient
+import com.example.ui.components.isCurrentThemeLight
+import com.example.ui.components.liquidGlassCard
 import com.example.ui.theme.LocalTradingColors
 import java.util.Locale
 
@@ -89,21 +91,17 @@ fun PositionsScreen(
   val instrumentsBySymbol =
     remember(uiState.instruments) { uiState.instruments.associateBy { it.symbol } }
 
+  val isLight = isCurrentThemeLight()
+  val deltaOrb = if (netCapitalDelta >= 0.0) tradingColors.profit else tradingColors.loss
+
   Box(
     modifier =
       Modifier.fillMaxSize()
-        .drawBehind {
-          drawCircle(
-            brush =
-              Brush.radialGradient(
-                colors = listOf(atmosphereColor, Color.Transparent),
-                center = Offset(size.width * 0.5f, size.height * 0.12f),
-                radius = size.maxDimension * 0.65f,
-              ),
-            radius = size.maxDimension * 0.65f,
-            center = Offset(size.width * 0.5f, size.height * 0.12f),
-          )
-        }
+        .ambientGlassBackdrop(
+          primaryOrb = deltaOrb,
+          secondaryOrb = MaterialTheme.colorScheme.primary,
+          isLight = isLight,
+        )
         .padding(contentPadding),
     contentAlignment = Alignment.TopCenter,
   ) {
@@ -225,25 +223,24 @@ private fun EmptyDashboardCard(
   onCtaClick: (() -> Unit)?,
 ) {
   val tradingColors = LocalTradingColors.current
+  val isLight = isCurrentThemeLight()
   Surface(
     shape = RoundedCornerShape(28.dp),
     color = Color.Transparent,
     border =
       BorderStroke(
         width = 1.dp,
-        brush = bentoBorderGradient(tradingColors.subtleBorder, MaterialTheme.colorScheme.primary, accentAlpha = 0.42f),
+        brush = bentoBorderGradient(tradingColors.subtleBorder, MaterialTheme.colorScheme.primary, accentAlpha = 0.42f, isLight = isLight),
       ),
     modifier =
       Modifier.fillMaxWidth()
-        .clip(RoundedCornerShape(28.dp))
-        .background(
-          brush =
-            bentoCardGradient(
-              surface = MaterialTheme.colorScheme.surface,
-              accent = MaterialTheme.colorScheme.primary,
-              topAlpha = 0.14f,
-              midAlpha = 0.04f,
-            ),
+        .liquidGlassCard(
+          shape = RoundedCornerShape(28.dp),
+          surface = MaterialTheme.colorScheme.surface,
+          accent = MaterialTheme.colorScheme.primary,
+          isLight = isLight,
+          topAlpha = 0.14f,
+          midAlpha = 0.04f,
         ),
   ) {
     Column(

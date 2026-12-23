@@ -3,6 +3,7 @@ package com.example.ui.screens
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -58,6 +59,12 @@ import com.example.ui.components.FavoritesQuickRow
 import com.example.ui.components.InstrumentPickerBottomSheet
 import com.example.ui.components.OrderConfirmationDialog
 import com.example.ui.components.QuickParamsBottomSheet
+import com.example.ui.components.ambientGlassBackdrop
+import com.example.ui.components.isCurrentThemeLight
+import com.example.ui.components.liquidGlassSheen
+import com.example.ui.components.liquidPulseHalo
+import com.example.ui.components.springPressScale
+import com.example.ui.theme.LocalTradingColors
 
 @Composable
 fun TradeScreen(
@@ -87,22 +94,22 @@ fun TradeScreen(
 
   val isInstant = uiState.settings.instantOrderMode
   val isSubmittingOrder = uiState.orderExecutionState is OrderExecutionState.Submitting
+  val isLight = isCurrentThemeLight()
+  val tradingColors = LocalTradingColors.current
+  val executeInteraction = remember { MutableInteractionSource() }
+  val canExecute = uiState.calculation.isValid && uiState.selectedInstrument != null && !isSubmittingOrder
+  val sideOrb =
+    if (uiState.side == com.example.domain.model.OrderSide.BUY) tradingColors.profit
+    else tradingColors.loss
 
   Box(
     modifier =
       Modifier.fillMaxSize()
-        .drawBehind {
-          drawCircle(
-            brush =
-              Brush.radialGradient(
-                colors = listOf(atmosphereColor, Color.Transparent),
-                center = Offset(size.width * 0.5f, size.height * 0.08f),
-                radius = size.maxDimension * 0.55f,
-              ),
-            radius = size.maxDimension * 0.55f,
-            center = Offset(size.width * 0.5f, size.height * 0.08f),
-          )
-        }
+        .ambientGlassBackdrop(
+          primaryOrb = MaterialTheme.colorScheme.primary,
+          secondaryOrb = sideOrb,
+          isLight = isLight,
+        )
         .padding(contentPadding),
     contentAlignment = Alignment.TopCenter,
   ) {
@@ -194,19 +201,25 @@ fun TradeScreen(
             viewModel.openConfirmDialog()
           }
         },
-        enabled =
-          uiState.calculation.isValid && uiState.selectedInstrument != null && !isSubmittingOrder,
+        enabled = canExecute,
+        interactionSource = executeInteraction,
         shape = CircleShape,
         colors =
           ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary,
-            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
             disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
           ),
         modifier =
           Modifier.fillMaxWidth()
             .heightIn(min = 54.dp)
+            .springPressScale(executeInteraction, pressedScale = 0.965f)
+            .liquidPulseHalo(
+              color = MaterialTheme.colorScheme.primary,
+              cornerRadius = 27.dp,
+              enabled = isInstant && canExecute,
+            )
             .testTag("execute_limit_button"),
       ) {
         if (isSubmittingOrder) {

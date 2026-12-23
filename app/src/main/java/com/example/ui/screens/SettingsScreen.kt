@@ -9,6 +9,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -76,6 +77,13 @@ import com.example.R
 import com.example.domain.model.AppThemeId
 import com.example.domain.model.UserSettings
 import com.example.ui.TradingViewModel
+import com.example.ui.components.ambientGlassBackdrop
+import com.example.ui.components.bentoBorderGradient
+import com.example.ui.components.bentoPillGradient
+import com.example.ui.components.isCurrentThemeLight
+import com.example.ui.components.liquidGlassCard
+import com.example.ui.components.liquidGlassSheen
+import com.example.ui.components.springPressScale
 import com.example.ui.theme.LocalTradingColors
 import com.example.ui.theme.MonoNumericStyle
 import java.util.Locale
@@ -114,6 +122,8 @@ fun SettingsScreen(
       notificationsEnabled = granted
     }
 
+  val isLight = isCurrentThemeLight()
+  val backInteraction = remember { MutableInteractionSource() }
   val tradingColors = LocalTradingColors.current
   val fieldColors =
     OutlinedTextFieldDefaults.colors(
@@ -142,14 +152,29 @@ fun SettingsScreen(
         navigationIcon = {
           Surface(
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, tradingColors.subtleBorder.copy(alpha = 0.7f)),
+            color = androidx.compose.ui.graphics.Color.Transparent,
+            border =
+              BorderStroke(
+                1.dp,
+                bentoBorderGradient(tradingColors.subtleBorder, MaterialTheme.colorScheme.primary, accentAlpha = 0.30f, isLight = isLight),
+              ),
             modifier =
               Modifier.padding(start = 12.dp)
                 .minimumInteractiveComponentSize()
                 .size(48.dp)
+                .springPressScale(backInteraction, pressedScale = 0.92f)
                 .clip(CircleShape)
-                .clickable(onClick = onNavigateBack)
+                .background(
+                  bentoPillGradient(
+                    container = MaterialTheme.colorScheme.surface,
+                    accent = MaterialTheme.colorScheme.primary,
+                    startAlpha = 0.14f,
+                    endAlpha = 0.03f,
+                    glassOpacity = if (isLight) 0.92f else 0.78f,
+                  ),
+                )
+                .liquidGlassSheen(isLight)
+                .clickable(interactionSource = backInteraction, indication = null, onClick = onNavigateBack)
                 .testTag("settings_back_button"),
           ) {
             Box(contentAlignment = Alignment.Center) {
@@ -164,7 +189,7 @@ fun SettingsScreen(
         },
         colors =
           TopAppBarDefaults.centerAlignedTopAppBarColors(
-            containerColor = MaterialTheme.colorScheme.background,
+            containerColor = androidx.compose.ui.graphics.Color.Transparent,
             titleContentColor = MaterialTheme.colorScheme.onBackground,
             navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
           ),
@@ -172,7 +197,14 @@ fun SettingsScreen(
     },
   ) { innerPadding ->
     Box(
-      modifier = Modifier.fillMaxSize().padding(innerPadding),
+      modifier =
+        Modifier.fillMaxSize()
+          .ambientGlassBackdrop(
+            primaryOrb = MaterialTheme.colorScheme.primary,
+            secondaryOrb = tradingColors.profit,
+            isLight = isLight,
+          )
+          .padding(innerPadding),
       contentAlignment = Alignment.TopCenter,
     ) {
       Column(
@@ -186,9 +218,22 @@ fun SettingsScreen(
         // API Credentials Card
         Surface(
           shape = RoundedCornerShape(28.dp),
-          color = MaterialTheme.colorScheme.surface,
-          border = BorderStroke(1.dp, tradingColors.subtleBorder.copy(alpha = 0.65f)),
-          modifier = Modifier.fillMaxWidth(),
+          color = androidx.compose.ui.graphics.Color.Transparent,
+          border =
+            BorderStroke(
+              1.dp,
+              bentoBorderGradient(tradingColors.subtleBorder, MaterialTheme.colorScheme.primary, accentAlpha = 0.42f, isLight = isLight),
+            ),
+          modifier =
+            Modifier.fillMaxWidth()
+              .liquidGlassCard(
+                shape = RoundedCornerShape(28.dp),
+                surface = MaterialTheme.colorScheme.surface,
+                accent = MaterialTheme.colorScheme.primary,
+                isLight = isLight,
+                topAlpha = 0.14f,
+                midAlpha = 0.04f,
+              ),
         ) {
           Column(
             modifier = Modifier.fillMaxWidth().padding(18.dp),
@@ -257,9 +302,22 @@ fun SettingsScreen(
         // Trading Defaults Card
         Surface(
           shape = RoundedCornerShape(28.dp),
-          color = MaterialTheme.colorScheme.surface,
-          border = BorderStroke(1.dp, tradingColors.subtleBorder.copy(alpha = 0.65f)),
-          modifier = Modifier.fillMaxWidth(),
+          color = androidx.compose.ui.graphics.Color.Transparent,
+          border =
+            BorderStroke(
+              1.dp,
+              bentoBorderGradient(tradingColors.subtleBorder, MaterialTheme.colorScheme.primary, accentAlpha = 0.42f, isLight = isLight),
+            ),
+          modifier =
+            Modifier.fillMaxWidth()
+              .liquidGlassCard(
+                shape = RoundedCornerShape(28.dp),
+                surface = MaterialTheme.colorScheme.surface,
+                accent = MaterialTheme.colorScheme.primary,
+                isLight = isLight,
+                topAlpha = 0.14f,
+                midAlpha = 0.04f,
+              ),
         ) {
           Column(
             modifier = Modifier.fillMaxWidth().padding(18.dp),
@@ -352,9 +410,22 @@ fun SettingsScreen(
         // Reliable SL & TP Notifications Card
         Surface(
           shape = RoundedCornerShape(28.dp),
-          color = MaterialTheme.colorScheme.surface,
-          border = BorderStroke(1.dp, tradingColors.subtleBorder.copy(alpha = 0.65f)),
-          modifier = Modifier.fillMaxWidth(),
+          color = androidx.compose.ui.graphics.Color.Transparent,
+          border =
+            BorderStroke(
+              1.dp,
+              bentoBorderGradient(tradingColors.subtleBorder, tradingColors.profit, accentAlpha = 0.40f, isLight = isLight),
+            ),
+          modifier =
+            Modifier.fillMaxWidth()
+              .liquidGlassCard(
+                shape = RoundedCornerShape(28.dp),
+                surface = MaterialTheme.colorScheme.surface,
+                accent = tradingColors.profit,
+                isLight = isLight,
+                topAlpha = 0.14f,
+                midAlpha = 0.04f,
+              ),
         ) {
           Row(
             modifier = Modifier.fillMaxWidth().padding(18.dp),
@@ -422,9 +493,22 @@ fun SettingsScreen(
         // Theme Selector Card (All 18 Themes)
         Surface(
           shape = RoundedCornerShape(28.dp),
-          color = MaterialTheme.colorScheme.surface,
-          border = BorderStroke(1.dp, tradingColors.subtleBorder.copy(alpha = 0.65f)),
-          modifier = Modifier.fillMaxWidth(),
+          color = androidx.compose.ui.graphics.Color.Transparent,
+          border =
+            BorderStroke(
+              1.dp,
+              bentoBorderGradient(tradingColors.subtleBorder, MaterialTheme.colorScheme.secondary, accentAlpha = 0.42f, isLight = isLight),
+            ),
+          modifier =
+            Modifier.fillMaxWidth()
+              .liquidGlassCard(
+                shape = RoundedCornerShape(28.dp),
+                surface = MaterialTheme.colorScheme.surface,
+                accent = MaterialTheme.colorScheme.secondary,
+                isLight = isLight,
+                topAlpha = 0.14f,
+                midAlpha = 0.04f,
+              ),
         ) {
           Column(
             modifier = Modifier.fillMaxWidth().padding(18.dp),

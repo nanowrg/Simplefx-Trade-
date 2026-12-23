@@ -5,6 +5,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -160,15 +161,37 @@ fun LiveCapitalHeaderCard(
         }
       }
 
+      val isLightHeader = isCurrentThemeLight()
+      val headerHaptics = LocalHapticFeedback.current
+      val posSettingsInteraction = remember { MutableInteractionSource() }
+
       Surface(
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, tradingColors.subtleBorder.copy(alpha = 0.75f)),
+        color = Color.Transparent,
+        border =
+          BorderStroke(
+            1.dp,
+            bentoBorderGradient(tradingColors.subtleBorder, MaterialTheme.colorScheme.primary, accentAlpha = 0.30f, isLight = isLightHeader),
+          ),
         modifier =
           Modifier.minimumInteractiveComponentSize()
             .size(48.dp)
+            .springPressScale(posSettingsInteraction, pressedScale = 0.92f)
             .clip(CircleShape)
-            .clickable(onClick = onOpenSettings)
+            .background(
+              bentoPillGradient(
+                container = MaterialTheme.colorScheme.surface,
+                accent = MaterialTheme.colorScheme.primary,
+                startAlpha = 0.14f,
+                endAlpha = 0.03f,
+                glassOpacity = if (isLightHeader) 0.92f else 0.78f,
+              ),
+            )
+            .liquidGlassSheen(isLightHeader)
+            .clickable(interactionSource = posSettingsInteraction, indication = null) {
+              headerHaptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+              onOpenSettings()
+            }
             .testTag("positions_settings_button"),
       ) {
         Box(contentAlignment = Alignment.Center) {
@@ -179,12 +202,11 @@ fun LiveCapitalHeaderCard(
             modifier = Modifier.size(21.dp),
           )
           if (hasCredentials) {
-            Box(
-              modifier =
-                Modifier.align(Alignment.TopEnd)
-                  .offset(x = (-10).dp, y = 10.dp)
-                  .size(7.dp)
-                  .background(MaterialTheme.colorScheme.primary, CircleShape)
+            LivePulseDot(
+              color = MaterialTheme.colorScheme.primary,
+              dotSize = 6.dp,
+              active = true,
+              modifier = Modifier.align(Alignment.TopEnd).offset(x = (-6).dp, y = 6.dp),
             )
           }
         }
@@ -193,6 +215,7 @@ fun LiveCapitalHeaderCard(
 
     Spacer(modifier = Modifier.height(14.dp))
 
+    val isLightCapital = isCurrentThemeLight()
     val capitalAccent =
       if (!hasCredentials) MaterialTheme.colorScheme.primary
       else if (totalLiveDelta >= 0.0) tradingColors.profit
@@ -205,19 +228,17 @@ fun LiveCapitalHeaderCard(
         border =
           BorderStroke(
             width = 1.dp,
-            brush = bentoBorderGradient(tradingColors.subtleBorder, capitalAccent, accentAlpha = 0.50f),
+            brush = bentoBorderGradient(tradingColors.subtleBorder, capitalAccent, accentAlpha = 0.50f, isLight = isLightCapital),
           ),
         modifier =
           Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(28.dp))
-            .background(
-              brush =
-                bentoCardGradient(
-                  surface = MaterialTheme.colorScheme.surface,
-                  accent = capitalAccent,
-                  topAlpha = 0.20f,
-                  midAlpha = 0.07f,
-                ),
+            .liquidGlassCard(
+              shape = RoundedCornerShape(28.dp),
+              surface = MaterialTheme.colorScheme.surface,
+              accent = capitalAccent,
+              isLight = isLightCapital,
+              topAlpha = 0.20f,
+              midAlpha = 0.07f,
             )
             .clickable(enabled = hasCredentials && accounts.size > 1) { showAccountMenu = true }
             .testTag("live_capital_card"),
@@ -234,18 +255,15 @@ fun LiveCapitalHeaderCard(
             Column(modifier = Modifier.weight(1f)) {
               Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
               ) {
-                Box(
-                  modifier =
-                    Modifier.size(8.dp)
-                      .background(
-                        color =
-                          if (!hasCredentials) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
-                          else if (totalLiveDelta >= 0.0) tradingColors.profit
-                          else tradingColors.loss,
-                        shape = CircleShape,
-                      )
+                LivePulseDot(
+                  color =
+                    if (!hasCredentials) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                    else if (totalLiveDelta >= 0.0) tradingColors.profit
+                    else tradingColors.loss,
+                  dotSize = 7.dp,
+                  active = hasCredentials,
                 )
                 Text(
                   text = stringResource(R.string.total_capital_label),
@@ -337,10 +355,15 @@ fun LiveCapitalHeaderCard(
               border =
                 BorderStroke(
                   width = 1.dp,
-                  brush = bentoBorderGradient(tradingColors.subtleBorder, tradingColors.profit, accentAlpha = 0.58f),
+                  brush = bentoBorderGradient(tradingColors.subtleBorder, tradingColors.profit, accentAlpha = 0.58f, isLight = isLightCapital),
                 ),
               modifier =
                 Modifier.fillMaxWidth()
+                  .liquidPulseHalo(
+                    color = tradingColors.profit,
+                    cornerRadius = 24.dp,
+                    enabled = true,
+                  )
                   .clip(CircleShape)
                   .background(
                     brush =
@@ -349,8 +372,10 @@ fun LiveCapitalHeaderCard(
                         accent = tradingColors.profit,
                         startAlpha = 0.28f,
                         endAlpha = 0.06f,
+                        glassOpacity = if (isLightCapital) 0.90f else 0.84f,
                       ),
                   )
+                  .liquidGlassSheen(isLightCapital)
                   .testTag("protected_floor_banner"),
             ) {
               Row(
@@ -426,13 +451,14 @@ private fun CapitalMetricPill(
   modifier: Modifier = Modifier,
 ) {
   val tradingColors = LocalTradingColors.current
+  val isLightMetric = isCurrentThemeLight()
   Surface(
     shape = RoundedCornerShape(20.dp),
     color = Color.Transparent,
     border =
       BorderStroke(
         width = 1.dp,
-        brush = bentoBorderGradient(tradingColors.subtleBorder, accentColor, accentAlpha = 0.32f),
+        brush = bentoBorderGradient(tradingColors.subtleBorder, accentColor, accentAlpha = 0.32f, isLight = isLightMetric),
       ),
     modifier =
       modifier
@@ -444,8 +470,10 @@ private fun CapitalMetricPill(
               accent = accentColor,
               startAlpha = 0.20f,
               endAlpha = 0.04f,
+              glassOpacity = if (isLightMetric) 0.90f else 0.78f,
             ),
-        ),
+        )
+        .liquidGlassSheen(isLightMetric),
   ) {
     Column(
       modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
@@ -954,26 +982,25 @@ fun PositionDashboardCard(
     if (price > 0.0) instrument?.formatPrice(price) ?: String.format(Locale.US, "%.4f", price)
     else "—"
 
+  val isLightPos = isCurrentThemeLight()
   Surface(
     shape = RoundedCornerShape(28.dp),
     color = Color.Transparent,
     border =
       BorderStroke(
         width = 1.dp,
-        brush = bentoBorderGradient(tradingColors.subtleBorder, netColor, accentAlpha = 0.48f),
+        brush = bentoBorderGradient(tradingColors.subtleBorder, netColor, accentAlpha = 0.48f, isLight = isLightPos),
       ),
     modifier =
       modifier
         .fillMaxWidth()
-        .clip(RoundedCornerShape(28.dp))
-        .background(
-          brush =
-            bentoCardGradient(
-              surface = MaterialTheme.colorScheme.surface,
-              accent = netColor,
-              topAlpha = 0.17f,
-              midAlpha = 0.05f,
-            ),
+        .liquidGlassCard(
+          shape = RoundedCornerShape(28.dp),
+          surface = MaterialTheme.colorScheme.surface,
+          accent = netColor,
+          isLight = isLightPos,
+          topAlpha = 0.17f,
+          midAlpha = 0.05f,
         )
         .testTag("position_card_${pos.id}"),
   ) {
@@ -1025,10 +1052,15 @@ fun PositionDashboardCard(
               border =
                 BorderStroke(
                   width = 1.dp,
-                  brush = bentoBorderGradient(tradingColors.subtleBorder, tradingColors.profit, accentAlpha = 0.55f),
+                  brush = bentoBorderGradient(tradingColors.subtleBorder, tradingColors.profit, accentAlpha = 0.55f, isLight = isLightPos),
                 ),
               modifier =
-                Modifier.clip(CircleShape)
+                Modifier.liquidPulseHalo(
+                    color = tradingColors.profit,
+                    cornerRadius = 14.dp,
+                    enabled = true,
+                  )
+                  .clip(CircleShape)
                   .background(
                     brush =
                       bentoPillGradient(

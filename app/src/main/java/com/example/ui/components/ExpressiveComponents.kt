@@ -1186,6 +1186,7 @@ fun EntryAndLevelsCard(
   val showAutoSlPill =
     autoSlFormatted != null && stopLossText != autoSlFormatted
 
+  val isLightEntry = isCurrentThemeLight()
   val sideAccent = if (calculation.side == OrderSide.BUY) tradingColors.profit else tradingColors.loss
   Surface(
     shape = RoundedCornerShape(28.dp),
@@ -1193,20 +1194,18 @@ fun EntryAndLevelsCard(
     border =
       BorderStroke(
         width = 1.dp,
-        brush = bentoBorderGradient(tradingColors.subtleBorder, sideAccent, accentAlpha = 0.44f),
+        brush = bentoBorderGradient(tradingColors.subtleBorder, sideAccent, accentAlpha = 0.44f, isLight = isLightEntry),
       ),
     modifier =
       modifier
         .fillMaxWidth()
-        .clip(RoundedCornerShape(28.dp))
-        .background(
-          brush =
-            bentoCardGradient(
-              surface = MaterialTheme.colorScheme.surface,
-              accent = sideAccent,
-              topAlpha = 0.14f,
-              midAlpha = 0.05f,
-            ),
+        .liquidGlassCard(
+          shape = RoundedCornerShape(28.dp),
+          surface = MaterialTheme.colorScheme.surface,
+          accent = sideAccent,
+          isLight = isLightEntry,
+          topAlpha = 0.14f,
+          midAlpha = 0.05f,
         ),
   ) {
     Column(
@@ -1568,13 +1567,14 @@ private fun AutoLevelPill(
   containerColor: Color,
   modifier: Modifier = Modifier,
 ) {
+  val isLightPill = isCurrentThemeLight()
   Surface(
     shape = RoundedCornerShape(22.dp),
     color = Color.Transparent,
     border =
       BorderStroke(
         width = 1.dp,
-        brush = bentoBorderGradient(MaterialTheme.colorScheme.outlineVariant, accentColor, accentAlpha = 0.52f),
+        brush = bentoBorderGradient(MaterialTheme.colorScheme.outlineVariant, accentColor, accentAlpha = 0.52f, isLight = isLightPill),
       ),
     modifier =
       modifier
@@ -1586,8 +1586,10 @@ private fun AutoLevelPill(
               accent = accentColor,
               startAlpha = 0.28f,
               endAlpha = 0.06f,
+              glassOpacity = if (isLightPill) 0.90f else 0.84f,
             ),
-        ),
+        )
+        .liquidGlassSheen(isLightPill),
   ) {
     Column(
       modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),

@@ -11,6 +11,14 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawing
@@ -215,20 +223,36 @@ private fun MainTabbedHost(
       )
     },
   ) { innerPadding ->
-    if (selectedTab == 0) {
-      TradeScreen(
-        uiState = uiState,
-        viewModel = viewModel,
-        contentPadding = innerPadding,
-        onNavigateToSettings = onNavigateToSettings,
-      )
-    } else {
-      PositionsScreen(
-        uiState = uiState,
-        viewModel = viewModel,
-        contentPadding = innerPadding,
-        onNavigateToSettings = onNavigateToSettings,
-      )
+    AnimatedContent(
+      targetState = selectedTab,
+      transitionSpec = {
+        val dir = if (targetState > initialState) 1 else -1
+        (fadeIn(spring(stiffness = Spring.StiffnessMediumLow)) +
+          slideInHorizontally(
+            animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
+          ) { fullW -> dir * (fullW / 12) }) togetherWith
+          (fadeOut(spring(stiffness = Spring.StiffnessMedium)) +
+            slideOutHorizontally(
+              animationSpec = spring(stiffness = Spring.StiffnessMedium),
+            ) { fullW -> -dir * (fullW / 14) })
+      },
+      label = "tab_spring_transition",
+    ) { tab ->
+      if (tab == 0) {
+        TradeScreen(
+          uiState = uiState,
+          viewModel = viewModel,
+          contentPadding = innerPadding,
+          onNavigateToSettings = onNavigateToSettings,
+        )
+      } else {
+        PositionsScreen(
+          uiState = uiState,
+          viewModel = viewModel,
+          contentPadding = innerPadding,
+          onNavigateToSettings = onNavigateToSettings,
+        )
+      }
     }
   }
 }
