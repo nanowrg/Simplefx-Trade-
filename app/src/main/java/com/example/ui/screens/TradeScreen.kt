@@ -36,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -191,6 +192,18 @@ fun TradeScreen(
       )
 
       // 7. Primary Execute Order CTA
+      val btnGradient =
+        androidx.compose.ui.graphics.Brush.linearGradient(
+          colors =
+            listOf(
+              MaterialTheme.colorScheme.primary,
+              androidx.compose.ui.graphics.lerp(
+                MaterialTheme.colorScheme.primary,
+                MaterialTheme.colorScheme.secondary,
+                0.28f,
+              ),
+            ),
+        )
       Button(
         onClick = {
           if (isInstant) {
@@ -206,19 +219,33 @@ fun TradeScreen(
         shape = CircleShape,
         colors =
           ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.primary,
+            containerColor = if (canExecute) Color.Transparent else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
             contentColor = MaterialTheme.colorScheme.onPrimary,
             disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
             disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
           ),
+        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp),
         modifier =
           Modifier.fillMaxWidth()
-            .heightIn(min = 54.dp)
+            .heightIn(min = 56.dp)
             .springPressScale(executeInteraction, pressedScale = 0.965f)
             .liquidPulseHalo(
               color = MaterialTheme.colorScheme.primary,
-              cornerRadius = 27.dp,
+              cornerRadius = 28.dp,
               enabled = isInstant && canExecute,
+              durationMillis = 2100,
+              maxSpreadDp = 4.dp,
+              maxAlpha = 0.38f,
+            )
+            .then(
+              if (canExecute) {
+                Modifier.drawBehind {
+                  drawRoundRect(
+                    brush = btnGradient,
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2f, size.height / 2f),
+                  )
+                }.clip(CircleShape).liquidGlassSheen(isLight = isLight)
+              } else Modifier
             )
             .testTag("execute_limit_button"),
       ) {

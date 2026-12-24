@@ -190,9 +190,24 @@ fun Modifier.liquidGlassCard(
           accent = accent,
           topAlpha = topAlpha,
           midAlpha = midAlpha,
-          glassOpacity = if (isLight) 0.90f else 0.80f,
+          glassOpacity = if (isLight) 0.91f else 0.82f,
         ),
     )
+    .drawWithContent {
+      drawContent()
+      val glowAlpha = if (isLight) 0.14f else 0.11f
+      val radius = size.minDimension * 0.85f
+      drawCircle(
+        brush =
+          Brush.radialGradient(
+            colors = listOf(accent.copy(alpha = glowAlpha), Color.Transparent),
+            center = Offset(size.width * 0.08f, 0f),
+            radius = radius,
+          ),
+        radius = radius,
+        center = Offset(size.width * 0.08f, 0f),
+      )
+    }
     .liquidGlassSheen(isLight)
 
 /**
@@ -204,10 +219,24 @@ fun Modifier.ambientGlassBackdrop(
   isLight: Boolean,
 ): Modifier =
   this.drawBehind {
-    val primaryAlpha = if (isLight) 0.14f else 0.12f
-    val secondaryAlpha = if (isLight) 0.10f else 0.09f
+    val dotColor =
+      if (isLight) primaryOrb.copy(alpha = 0.085f) else Color.White.copy(alpha = 0.042f)
+    val step = 28.dp.toPx()
+    val dotR = 1.05.dp.toPx()
+    var y = step * 0.5f
+    while (y < size.height) {
+      var x = step * 0.5f
+      while (x < size.width) {
+        drawCircle(color = dotColor, radius = dotR, center = Offset(x, y))
+        x += step
+      }
+      y += step
+    }
+
+    val primaryAlpha = if (isLight) 0.16f else 0.15f
+    val secondaryAlpha = if (isLight) 0.12f else 0.11f
     val r1 = size.maxDimension * 0.56f
-    val c1 = Offset(size.width * 0.22f, size.height * 0.08f)
+    val c1 = Offset(size.width * 0.18f, size.height * 0.06f)
     drawCircle(
       brush =
         Brush.radialGradient(
@@ -218,8 +247,8 @@ fun Modifier.ambientGlassBackdrop(
       radius = r1,
       center = c1,
     )
-    val r2 = size.maxDimension * 0.52f
-    val c2 = Offset(size.width * 0.86f, size.height * 0.42f)
+    val r2 = size.maxDimension * 0.50f
+    val c2 = Offset(size.width * 0.88f, size.height * 0.38f)
     drawCircle(
       brush =
         Brush.radialGradient(
@@ -229,6 +258,18 @@ fun Modifier.ambientGlassBackdrop(
         ),
       radius = r2,
       center = c2,
+    )
+    val r3 = size.maxDimension * 0.44f
+    val c3 = Offset(size.width * 0.25f, size.height * 0.86f)
+    drawCircle(
+      brush =
+        Brush.radialGradient(
+          colors = listOf(primaryOrb.copy(alpha = primaryAlpha * 0.65f), Color.Transparent),
+          center = c3,
+          radius = r3,
+        ),
+      radius = r3,
+      center = c3,
     )
   }
 

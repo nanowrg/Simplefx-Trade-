@@ -426,15 +426,51 @@ fun CompactCapitalEquityCard(
                 if (hasCredentials && displayPoints.size >= 2) {
                   val pct =
                     if (abs(startCapital) > 0.01) (periodDelta / abs(startCapital)) * 100.0 else 0.0
-                  Text(
-                    text =
-                      "${TradeCalculator.formatCurrencySigned(periodDelta, isUp, currencySymbol)} (${String.format(Locale.US, "%+.2f%%", pct)})",
-                    style = MonoNumericStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
-                    color = curveColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(bottom = 2.dp),
-                  )
+                  val badgeBg =
+                    if (isUp) tradingColors.profitContainer.copy(alpha = 0.85f)
+                    else tradingColors.lossContainer.copy(alpha = 0.85f)
+                  val badgeFg =
+                    if (isUp) tradingColors.onProfitContainer
+                    else tradingColors.onLossContainer
+                  Surface(
+                    shape = CircleShape,
+                    color = Color.Transparent,
+                    border = BorderStroke(1.dp, curveColor.copy(alpha = 0.35f)),
+                    modifier =
+                      Modifier.padding(bottom = 2.dp)
+                        .clip(CircleShape)
+                        .background(
+                          bentoPillGradient(
+                            container = badgeBg,
+                            accent = curveColor,
+                            startAlpha = 0.24f,
+                            endAlpha = 0.06f,
+                          ),
+                        ),
+                  ) {
+                    Row(
+                      modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                      verticalAlignment = Alignment.CenterVertically,
+                      horizontalArrangement = Arrangement.spacedBy(3.dp),
+                    ) {
+                      Icon(
+                        imageVector =
+                          if (isUp) Icons.AutoMirrored.Rounded.TrendingUp
+                          else Icons.AutoMirrored.Rounded.TrendingDown,
+                        contentDescription = null,
+                        tint = curveColor,
+                        modifier = Modifier.size(12.dp),
+                      )
+                      Text(
+                        text =
+                          "${TradeCalculator.formatCurrencySigned(periodDelta, isUp, currencySymbol)} (${String.format(Locale.US, "%+.2f%%", pct)})",
+                        style = MonoNumericStyle.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
+                        color = badgeFg,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                      )
+                    }
+                  }
                 }
               }
             }
@@ -791,6 +827,41 @@ fun CompactInstrumentQuoteCard(
               modifier = Modifier.size(20.dp),
             )
           }
+
+          val monogram =
+            selectedInstrument.symbol.filter { it.isLetterOrDigit() }.take(2).uppercase(Locale.US)
+          Surface(
+            shape = CircleShape,
+            color = Color.Transparent,
+            border =
+              BorderStroke(
+                width = 1.dp,
+                brush = bentoBorderGradient(tradingColors.subtleBorder, catColor, accentAlpha = 0.50f, isLight = isLightInst),
+              ),
+            modifier =
+              Modifier.size(36.dp)
+                .clip(CircleShape)
+                .background(
+                  bentoPillGradient(
+                    container = MaterialTheme.colorScheme.surfaceVariant,
+                    accent = catColor,
+                    startAlpha = 0.28f,
+                    endAlpha = 0.08f,
+                    glassOpacity = if (isLightInst) 0.90f else 0.80f,
+                  ),
+                )
+                .liquidGlassSheen(isLightInst),
+          ) {
+            Box(contentAlignment = Alignment.Center) {
+              Text(
+                text = monogram,
+                style = MonoNumericStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold),
+                color = catColor,
+                maxLines = 1,
+              )
+            }
+          }
+          Spacer(modifier = Modifier.width(6.dp))
 
           Column(
             modifier =

@@ -299,12 +299,55 @@ fun LiveCapitalHeaderCard(
 
             if (isRefreshing && activeAccount == null) {
               CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-            } else if (accounts.size > 1) {
-              Icon(
-                imageVector = Icons.Rounded.KeyboardArrowDown,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-              )
+            } else {
+              Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+              ) {
+                if (hasCredentials && activeAccount != null && abs(totalLiveDelta) > 0.004) {
+                  val isDeltaUp = totalLiveDelta >= 0.0
+                  val deltaColor = if (isDeltaUp) tradingColors.profit else tradingColors.loss
+                  val deltaContainer =
+                    if (isDeltaUp) tradingColors.profitContainer else tradingColors.lossContainer
+                  val deltaFg =
+                    if (isDeltaUp) tradingColors.onProfitContainer else tradingColors.onLossContainer
+                  Surface(
+                    shape = CircleShape,
+                    color = Color.Transparent,
+                    border = BorderStroke(1.dp, deltaColor.copy(alpha = 0.4f)),
+                    modifier =
+                      Modifier.clip(CircleShape)
+                        .background(
+                          bentoPillGradient(
+                            container = deltaContainer.copy(alpha = 0.85f),
+                            accent = deltaColor,
+                            startAlpha = 0.24f,
+                            endAlpha = 0.06f,
+                          ),
+                        ),
+                  ) {
+                    Text(
+                      text =
+                        TradeCalculator.formatCurrencySigned(
+                          amount = totalLiveDelta,
+                          isPositive = isDeltaUp,
+                          symbol = currencySymbol,
+                        ),
+                      style = MonoNumericStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold),
+                      color = deltaFg,
+                      maxLines = 1,
+                      modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                    )
+                  }
+                }
+                if (accounts.size > 1) {
+                  Icon(
+                    imageVector = Icons.Rounded.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                  )
+                }
+              }
             }
           }
 
@@ -1034,6 +1077,17 @@ fun PositionDashboardCard(
           horizontalArrangement = Arrangement.spacedBy(8.dp),
           modifier = Modifier.weight(1f),
         ) {
+          Box(
+            modifier =
+              Modifier.width(4.dp)
+                .height(24.dp)
+                .clip(CircleShape)
+                .background(
+                  Brush.verticalGradient(
+                    colors = listOf(sideColor, sideColor.copy(alpha = 0.35f)),
+                  ),
+                )
+          )
           Text(
             text = pos.symbol,
             style = MaterialTheme.typography.titleMedium,
