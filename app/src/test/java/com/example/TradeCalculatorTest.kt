@@ -159,7 +159,8 @@ class TradeCalculatorTest {
   }
 
   @Test
-  fun all18PastelThemes_maintainReadableContrastRatios() {
+  fun lightAndDarkThemes_maintainReadableContrastRatios() {
+    assertEquals(2, AppThemeId.entries.size)
     AppThemeId.entries.forEach { theme ->
       val p = theme.palette
       assertTrue("${theme.displayName} onSurface", contrastRatio(p.onSurface, p.surface) >= 6.0)

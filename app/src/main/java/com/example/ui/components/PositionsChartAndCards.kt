@@ -232,6 +232,14 @@ fun LiveCapitalHeaderCard(
           ),
         modifier =
           Modifier.fillMaxWidth()
+            .liquidPulseHalo(
+              color = capitalAccent,
+              cornerRadius = 28.dp,
+              enabled = hasCredentials,
+              durationMillis = 2800,
+              maxSpreadDp = 3.5.dp,
+              maxAlpha = 0.28f,
+            )
             .liquidGlassCard(
               shape = RoundedCornerShape(28.dp),
               surface = MaterialTheme.colorScheme.surface,
@@ -994,6 +1002,14 @@ fun PositionDashboardCard(
     modifier =
       modifier
         .fillMaxWidth()
+        .liquidPulseHalo(
+          color = tradingColors.profit,
+          cornerRadius = 28.dp,
+          enabled = metrics.stopProtection.isProtected,
+          durationMillis = 2500,
+          maxSpreadDp = 3.5.dp,
+          maxAlpha = 0.32f,
+        )
         .liquidGlassCard(
           shape = RoundedCornerShape(28.dp),
           surface = MaterialTheme.colorScheme.surface,

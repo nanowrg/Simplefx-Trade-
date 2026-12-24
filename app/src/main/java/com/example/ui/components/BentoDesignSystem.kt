@@ -265,6 +265,9 @@ fun Modifier.liquidPulseHalo(
   color: Color,
   cornerRadius: Dp = 24.dp,
   enabled: Boolean = true,
+  durationMillis: Int = 1900,
+  maxSpreadDp: Dp = 4.5.dp,
+  maxAlpha: Float = 0.42f,
 ): Modifier {
   if (!enabled) return this
   val transition = rememberInfiniteTransition(label = "liquid_pulse_halo")
@@ -274,15 +277,15 @@ fun Modifier.liquidPulseHalo(
       targetValue = 1f,
       animationSpec =
         infiniteRepeatable(
-          animation = tween(durationMillis = 1900, easing = FastOutSlowInEasing),
+          animation = tween(durationMillis = durationMillis, easing = FastOutSlowInEasing),
           repeatMode = RepeatMode.Restart,
         ),
       label = "halo_phase",
     )
   return this.drawWithContent {
     drawContent()
-    val alpha = ((1f - pulse) * 0.42f).coerceIn(0f, 0.45f)
-    val spread = pulse * 4.5.dp.toPx()
+    val alpha = ((1f - pulse) * maxAlpha).coerceIn(0f, 0.50f)
+    val spread = pulse * maxSpreadDp.toPx()
     val rad = cornerRadius.toPx() + spread
     drawRoundRect(
       color = color.copy(alpha = alpha),

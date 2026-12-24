@@ -34,7 +34,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Key
+import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Tune
@@ -530,70 +532,89 @@ fun SettingsScreen(
               )
             }
 
-            FlowRow(
+            Text(
+              text =
+                "Colores dinámicos de Android (Material You) adaptados automáticamente a tu fondo de pantalla.",
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            val hapticsTheme = androidx.compose.ui.platform.LocalHapticFeedback.current
+            Row(
               modifier = Modifier.fillMaxWidth(),
-              horizontalArrangement = Arrangement.spacedBy(8.dp),
-              verticalArrangement = Arrangement.spacedBy(8.dp),
+              horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
               AppThemeId.entries.forEach { theme ->
                 val isSelected = theme == selectedTheme
+                val chipInteraction = remember { MutableInteractionSource() }
                 Surface(
                   shape = CircleShape,
                   color =
-                    if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
-                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                    if (isSelected) MaterialTheme.colorScheme.primary
+                    else androidx.compose.ui.graphics.Color.Transparent,
                   border =
                     BorderStroke(
-                      width = if (isSelected) 1.5.dp else 1.dp,
-                      color =
-                        if (isSelected) MaterialTheme.colorScheme.primary
-                        else tradingColors.subtleBorder.copy(alpha = 0.4f),
+                      width = 1.dp,
+                      brush =
+                        bentoBorderGradient(
+                          baseBorder = tradingColors.subtleBorder,
+                          accent = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary,
+                          accentAlpha = if (isSelected) 0.65f else 0.30f,
+                          isLight = isLight,
+                        ),
                     ),
                   modifier =
-                    Modifier.heightIn(min = 48.dp)
+                    Modifier.weight(1f)
+                      .heightIn(min = 52.dp)
+                      .springPressScale(chipInteraction, pressedScale = 0.95f)
                       .clip(CircleShape)
-                      .clickable {
+                      .then(
+                        if (!isSelected) {
+                          Modifier.background(
+                            bentoPillGradient(
+                              container = MaterialTheme.colorScheme.surfaceVariant,
+                              accent = MaterialTheme.colorScheme.primary,
+                              startAlpha = 0.14f,
+                              endAlpha = 0.03f,
+                              glassOpacity = if (isLight) 0.88f else 0.72f,
+                            ),
+                          )
+                        } else Modifier
+                      )
+                      .liquidGlassSheen(isLight && !isSelected)
+                      .clickable(interactionSource = chipInteraction, indication = null) {
+                        hapticsTheme.performHapticFeedback(
+                          androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove,
+                        )
                         selectedTheme = theme
                         viewModel.updateThemePreview(theme)
                       }
                       .testTag("theme_chip_${theme.key}"),
                 ) {
                   Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.Center,
                   ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                      Box(
-                        modifier =
-                          Modifier.size(12.dp)
-                            .background(theme.palette.background, CircleShape)
-                      )
-                      Box(
-                        modifier =
-                          Modifier.size(12.dp)
-                            .background(theme.palette.primary, CircleShape)
-                      )
-                      Box(
-                        modifier =
-                          Modifier.size(12.dp)
-                            .background(theme.palette.profit, CircleShape)
-                      )
-                    }
+                    Icon(
+                      imageVector =
+                        if (theme.isLight) Icons.Rounded.LightMode
+                        else Icons.Rounded.DarkMode,
+                      contentDescription = null,
+                      tint =
+                        if (isSelected) MaterialTheme.colorScheme.onPrimary
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                      modifier = Modifier.size(18.dp),
+                    )
+                    androidx.compose.foundation.layout.Spacer(modifier = Modifier.size(8.dp))
                     Text(
                       text = theme.displayName,
-                      style = MaterialTheme.typography.labelMedium,
+                      style = MaterialTheme.typography.labelLarge,
                       fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                      color = MaterialTheme.colorScheme.onSurface,
+                      color =
+                        if (isSelected) MaterialTheme.colorScheme.onPrimary
+                        else MaterialTheme.colorScheme.onSurface,
                     )
-                    if (isSelected) {
-                      Icon(
-                        imageVector = Icons.Rounded.Check,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(16.dp),
-                      )
-                    }
                   }
                 }
               }

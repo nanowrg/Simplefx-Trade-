@@ -115,7 +115,7 @@ data class UserSettings(
   val apiSecret: String = "",
   val defaultLotSize: Double = DEFAULT_LOT_SIZE,
   val defaultRatio: Double = DEFAULT_RATIO,
-  val selectedTheme: AppThemeId = AppThemeId.OBSIDIAN_LIME,
+  val selectedTheme: AppThemeId = AppThemeId.DARK,
   val selectedSymbol: String = "BTCUSD",
   val selectedAccountLogin: String = "",
   val favoriteSymbols: Set<String> = emptySet(),

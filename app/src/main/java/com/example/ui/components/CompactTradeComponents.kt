@@ -344,6 +344,14 @@ fun CompactCapitalEquityCard(
           ),
         modifier =
           Modifier.fillMaxWidth()
+            .liquidPulseHalo(
+              color = curveColor,
+              cornerRadius = 28.dp,
+              enabled = hasCredentials,
+              durationMillis = 2800,
+              maxSpreadDp = 3.5.dp,
+              maxAlpha = 0.28f,
+            )
             .liquidGlassCard(
               shape = RoundedCornerShape(28.dp),
               surface = surfaceColor,
@@ -696,7 +704,18 @@ fun CompactInstrumentQuoteCard(
             isLight = isLightInst,
           ),
       ),
-    modifier = modifier.fillMaxWidth().testTag("instrument_selector_button"),
+    modifier =
+      modifier
+        .fillMaxWidth()
+        .liquidPulseHalo(
+          color = tradingColors.profit,
+          cornerRadius = 28.dp,
+          enabled = streamStatus == QuoteStreamStatus.LIVE,
+          durationMillis = 2600,
+          maxSpreadDp = 3.5.dp,
+          maxAlpha = 0.26f,
+        )
+        .testTag("instrument_selector_button"),
   ) {
     Row(
       modifier =
