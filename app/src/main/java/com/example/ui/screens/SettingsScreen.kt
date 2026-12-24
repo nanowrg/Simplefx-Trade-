@@ -79,12 +79,19 @@ import com.example.R
 import com.example.domain.model.AppThemeId
 import com.example.domain.model.UserSettings
 import com.example.ui.TradingViewModel
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import com.example.ui.components.ambientGlassBackdrop
 import com.example.ui.components.bentoBorderGradient
 import com.example.ui.components.bentoPillGradient
 import com.example.ui.components.isCurrentThemeLight
 import com.example.ui.components.liquidGlassCard
 import com.example.ui.components.liquidGlassSheen
+import com.example.ui.components.specularSweep
 import com.example.ui.components.springPressScale
 import com.example.ui.theme.LocalTradingColors
 import com.example.ui.theme.MonoNumericStyle
@@ -130,9 +137,9 @@ fun SettingsScreen(
   val fieldColors =
     OutlinedTextFieldDefaults.colors(
       focusedBorderColor = MaterialTheme.colorScheme.primary,
-      unfocusedBorderColor = tradingColors.subtleBorder.copy(alpha = 0.65f),
-      focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
-      unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.24f),
+      unfocusedBorderColor = tradingColors.subtleBorder.copy(alpha = 0.55f),
+      focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.34f),
+      unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.18f),
       focusedTextColor = MaterialTheme.colorScheme.onSurface,
       unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
       focusedLabelColor = MaterialTheme.colorScheme.primary,
@@ -219,22 +226,22 @@ fun SettingsScreen(
       ) {
         // API Credentials Card
         Surface(
-          shape = RoundedCornerShape(28.dp),
-          color = androidx.compose.ui.graphics.Color.Transparent,
+          shape = RoundedCornerShape(30.dp),
+          color = Color.Transparent,
           border =
             BorderStroke(
-              1.dp,
-              bentoBorderGradient(tradingColors.subtleBorder, MaterialTheme.colorScheme.primary, accentAlpha = 0.42f, isLight = isLight),
+              1.2.dp,
+              bentoBorderGradient(tradingColors.subtleBorder, MaterialTheme.colorScheme.primary, accentAlpha = 0.60f, isLight = isLight),
             ),
           modifier =
             Modifier.fillMaxWidth()
               .liquidGlassCard(
-                shape = RoundedCornerShape(28.dp),
+                shape = RoundedCornerShape(30.dp),
                 surface = MaterialTheme.colorScheme.surface,
                 accent = MaterialTheme.colorScheme.primary,
                 isLight = isLight,
-                topAlpha = 0.14f,
-                midAlpha = 0.04f,
+                topAlpha = 0.20f,
+                midAlpha = 0.06f,
               ),
         ) {
           Column(
@@ -303,22 +310,22 @@ fun SettingsScreen(
 
         // Trading Defaults Card
         Surface(
-          shape = RoundedCornerShape(28.dp),
-          color = androidx.compose.ui.graphics.Color.Transparent,
+          shape = RoundedCornerShape(30.dp),
+          color = Color.Transparent,
           border =
             BorderStroke(
-              1.dp,
-              bentoBorderGradient(tradingColors.subtleBorder, MaterialTheme.colorScheme.primary, accentAlpha = 0.42f, isLight = isLight),
+              1.2.dp,
+              bentoBorderGradient(tradingColors.subtleBorder, MaterialTheme.colorScheme.primary, accentAlpha = 0.60f, isLight = isLight),
             ),
           modifier =
             Modifier.fillMaxWidth()
               .liquidGlassCard(
-                shape = RoundedCornerShape(28.dp),
+                shape = RoundedCornerShape(30.dp),
                 surface = MaterialTheme.colorScheme.surface,
                 accent = MaterialTheme.colorScheme.primary,
                 isLight = isLight,
-                topAlpha = 0.14f,
-                midAlpha = 0.04f,
+                topAlpha = 0.20f,
+                midAlpha = 0.06f,
               ),
         ) {
           Column(
@@ -411,22 +418,22 @@ fun SettingsScreen(
 
         // Reliable SL & TP Notifications Card
         Surface(
-          shape = RoundedCornerShape(28.dp),
-          color = androidx.compose.ui.graphics.Color.Transparent,
+          shape = RoundedCornerShape(30.dp),
+          color = Color.Transparent,
           border =
             BorderStroke(
-              1.dp,
-              bentoBorderGradient(tradingColors.subtleBorder, tradingColors.profit, accentAlpha = 0.40f, isLight = isLight),
+              1.2.dp,
+              bentoBorderGradient(tradingColors.subtleBorder, tradingColors.profit, accentAlpha = 0.58f, isLight = isLight),
             ),
           modifier =
             Modifier.fillMaxWidth()
               .liquidGlassCard(
-                shape = RoundedCornerShape(28.dp),
+                shape = RoundedCornerShape(30.dp),
                 surface = MaterialTheme.colorScheme.surface,
                 accent = tradingColors.profit,
                 isLight = isLight,
-                topAlpha = 0.14f,
-                midAlpha = 0.04f,
+                topAlpha = 0.20f,
+                midAlpha = 0.06f,
               ),
         ) {
           Row(
@@ -494,22 +501,22 @@ fun SettingsScreen(
 
         // Theme Selector Card (All 18 Themes)
         Surface(
-          shape = RoundedCornerShape(28.dp),
-          color = androidx.compose.ui.graphics.Color.Transparent,
+          shape = RoundedCornerShape(30.dp),
+          color = Color.Transparent,
           border =
             BorderStroke(
-              1.dp,
-              bentoBorderGradient(tradingColors.subtleBorder, MaterialTheme.colorScheme.secondary, accentAlpha = 0.42f, isLight = isLight),
+              1.2.dp,
+              bentoBorderGradient(tradingColors.subtleBorder, MaterialTheme.colorScheme.secondary, accentAlpha = 0.60f, isLight = isLight),
             ),
           modifier =
             Modifier.fillMaxWidth()
               .liquidGlassCard(
-                shape = RoundedCornerShape(28.dp),
+                shape = RoundedCornerShape(30.dp),
                 surface = MaterialTheme.colorScheme.surface,
                 accent = MaterialTheme.colorScheme.secondary,
                 isLight = isLight,
-                topAlpha = 0.14f,
-                midAlpha = 0.04f,
+                topAlpha = 0.20f,
+                midAlpha = 0.06f,
               ),
         ) {
           Column(
@@ -622,6 +629,15 @@ fun SettingsScreen(
           }
         }
 
+        val saveGradient =
+          Brush.linearGradient(
+            colors =
+              listOf(
+                lerp(MaterialTheme.colorScheme.primary, Color.White, 0.14f),
+                MaterialTheme.colorScheme.primary,
+                lerp(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary, 0.38f),
+              ),
+          )
         Button(
           onClick = {
             val parsedLot =
@@ -642,18 +658,33 @@ fun SettingsScreen(
           shape = CircleShape,
           colors =
             ButtonDefaults.buttonColors(
-              containerColor = MaterialTheme.colorScheme.primary,
+              containerColor = Color.Transparent,
               contentColor = MaterialTheme.colorScheme.onPrimary,
             ),
           modifier =
             Modifier.fillMaxWidth()
-              .heightIn(min = 56.dp)
+              .heightIn(min = 58.dp)
+              .shadow(
+                elevation = if (isLight) 10.dp else 18.dp,
+                shape = CircleShape,
+                ambientColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.52f),
+                spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.52f),
+              )
+              .drawBehind {
+                drawRoundRect(
+                  brush = saveGradient,
+                  cornerRadius = CornerRadius(size.height / 2f, size.height / 2f),
+                )
+              }
+              .clip(CircleShape)
+              .specularSweep(enabled = true, isLight = isLight, durationMillis = 3800)
+              .liquidGlassSheen(isLight = isLight)
               .testTag("save_settings_button"),
         ) {
           Text(
             text = stringResource(R.string.save_settings_cta),
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.ExtraBold,
           )
         }
 

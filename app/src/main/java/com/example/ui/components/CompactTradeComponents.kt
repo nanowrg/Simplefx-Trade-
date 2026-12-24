@@ -204,26 +204,51 @@ fun CompactCapitalEquityCard(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
       ) {
+        val brandInteraction = isCurrentThemeLight()
         Surface(
           shape = CircleShape,
-          color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
-          modifier = Modifier.size(34.dp),
+          color = Color.Transparent,
+          border =
+            BorderStroke(
+              1.dp,
+              bentoBorderGradient(
+                tradingColors.subtleBorder,
+                MaterialTheme.colorScheme.primary,
+                accentAlpha = 0.70f,
+                isLight = brandInteraction,
+              ),
+            ),
+          modifier =
+            Modifier.size(38.dp)
+              .clip(CircleShape)
+              .background(
+                Brush.linearGradient(
+                  colors =
+                    listOf(
+                      MaterialTheme.colorScheme.primary.copy(alpha = 0.34f),
+                      MaterialTheme.colorScheme.secondary.copy(alpha = 0.16f),
+                    ),
+                ),
+              )
+              .liquidGlassSheen(brandInteraction),
         ) {
           Box(contentAlignment = Alignment.Center) {
             Icon(
               imageVector = Icons.Rounded.Bolt,
               contentDescription = null,
               tint = MaterialTheme.colorScheme.primary,
-              modifier = Modifier.size(18.dp),
+              modifier = Modifier.size(20.dp),
             )
           }
         }
-        Text(
-          text = stringResource(R.string.header_title),
-          style = MaterialTheme.typography.titleLarge,
-          fontWeight = FontWeight.Bold,
-          color = MaterialTheme.colorScheme.onBackground,
-        )
+        Column {
+          Text(
+            text = stringResource(R.string.header_title),
+            style = MaterialTheme.typography.titleLarge.copy(letterSpacing = (-0.4).sp),
+            fontWeight = FontWeight.ExtraBold,
+            color = MaterialTheme.colorScheme.onBackground,
+          )
+        }
       }
 
       val isLight = isCurrentThemeLight()
@@ -335,39 +360,40 @@ fun CompactCapitalEquityCard(
     val isLightCard = isCurrentThemeLight()
     Box(modifier = Modifier.fillMaxWidth()) {
       Surface(
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(30.dp),
         color = Color.Transparent,
         border =
           BorderStroke(
-            width = 1.dp,
-            brush = bentoBorderGradient(tradingColors.subtleBorder, curveColor, accentAlpha = 0.50f, isLight = isLightCard),
+            width = 1.2.dp,
+            brush = bentoBorderGradient(tradingColors.subtleBorder, curveColor, accentAlpha = 0.68f, isLight = isLightCard),
           ),
         modifier =
           Modifier.fillMaxWidth()
             .liquidPulseHalo(
               color = curveColor,
-              cornerRadius = 28.dp,
+              cornerRadius = 30.dp,
               enabled = hasCredentials,
-              durationMillis = 2800,
-              maxSpreadDp = 3.5.dp,
-              maxAlpha = 0.28f,
+              durationMillis = 2700,
+              maxSpreadDp = 5.dp,
+              maxAlpha = 0.36f,
             )
             .liquidGlassCard(
-              shape = RoundedCornerShape(28.dp),
+              shape = RoundedCornerShape(30.dp),
               surface = surfaceColor,
               accent = curveColor,
               isLight = isLightCard,
-              topAlpha = 0.20f,
-              midAlpha = 0.07f,
+              topAlpha = 0.26f,
+              midAlpha = 0.10f,
             )
+            .specularSweep(enabled = hasCredentials, isLight = isLightCard, durationMillis = 4800)
             .clickable(enabled = hasCredentials) {
               if (accounts.size > 1) showAccountMenu = true else onRefreshBalance()
             }
             .testTag("live_equity_curve_card"),
       ) {
         Column(
-          modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-          verticalArrangement = Arrangement.spacedBy(6.dp),
+          modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
+          verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
           Row(
             modifier = Modifier.fillMaxWidth().testTag("balance_header_card"),
@@ -418,7 +444,12 @@ fun CompactCapitalEquityCard(
                     } else {
                       "$0.00"
                     },
-                  style = MonoNumericStyle.copy(fontSize = 22.sp, fontWeight = FontWeight.Bold),
+                  style =
+                    MonoNumericStyle.copy(
+                      fontSize = 29.sp,
+                      fontWeight = FontWeight.ExtraBold,
+                      letterSpacing = (-0.8).sp,
+                    ),
                   color = MaterialTheme.colorScheme.onSurface,
                   maxLines = 1,
                   overflow = TextOverflow.Ellipsis,
@@ -527,7 +558,7 @@ fun CompactCapitalEquityCard(
             val lossColor = tradingColors.loss
 
             Canvas(
-              modifier = Modifier.fillMaxWidth().height(42.dp).padding(vertical = 2.dp)
+              modifier = Modifier.fillMaxWidth().height(52.dp).padding(vertical = 2.dp)
             ) {
               val chartW = size.width
               val chartH = size.height
@@ -595,17 +626,29 @@ fun CompactCapitalEquityCard(
                   path = fillPath,
                   brush =
                     Brush.verticalGradient(
-                      colors = listOf(curveColor.copy(alpha = 0.28f), Color.Transparent),
+                      colors = listOf(curveColor.copy(alpha = 0.36f), curveColor.copy(alpha = 0.04f), Color.Transparent),
                       startY = 0f,
                       endY = chartH,
                     ),
                 )
+                // Wide ambient neon glow under-stroke
+                drawPath(
+                  path = linePath,
+                  color = curveColor.copy(alpha = 0.32f),
+                  style =
+                    Stroke(
+                      width = 6.5.dp.toPx(),
+                      cap = StrokeCap.Round,
+                      join = StrokeJoin.Round,
+                    ),
+                )
+                // Crisp luminous core stroke
                 drawPath(
                   path = linePath,
                   color = curveColor,
                   style =
                     Stroke(
-                      width = 2.dp.toPx(),
+                      width = 2.3.dp.toPx(),
                       cap = StrokeCap.Round,
                       join = StrokeJoin.Round,
                     ),
@@ -620,16 +663,17 @@ fun CompactCapitalEquityCard(
                       val c = coords[idx]
                       val mColor =
                         if (pt.eventType == EquityEventType.DEPOSIT) profitColor else lossColor
-                      drawCircle(color = mColor.copy(alpha = 0.28f), radius = 6.dp.toPx(), center = c)
+                      drawCircle(color = mColor.copy(alpha = 0.34f), radius = 6.5.dp.toPx(), center = c)
                       drawCircle(color = mColor, radius = 3.2.dp.toPx(), center = c)
                     }
                   }
                 }
 
                 val tip = coords.last()
-                drawCircle(color = curveColor.copy(alpha = 0.25f), radius = 6.dp.toPx(), center = tip)
-                drawCircle(color = curveColor, radius = 3.2.dp.toPx(), center = tip)
-                drawCircle(color = surfaceColor, radius = 1.3.dp.toPx(), center = tip)
+                drawCircle(color = curveColor.copy(alpha = 0.24f), radius = 9.5.dp.toPx(), center = tip)
+                drawCircle(color = curveColor.copy(alpha = 0.45f), radius = 5.5.dp.toPx(), center = tip)
+                drawCircle(color = curveColor, radius = 3.3.dp.toPx(), center = tip)
+                drawCircle(color = Color.White, radius = 1.4.dp.toPx(), center = tip)
               }
             }
           } else {
@@ -972,18 +1016,18 @@ fun CompactInstrumentQuoteCard(
               }
               Text(
                 text = priceText,
-                style = MonoNumericStyle.copy(fontSize = 17.sp, fontWeight = FontWeight.Bold),
+                style = MonoNumericStyle.copy(fontSize = 19.sp, fontWeight = FontWeight.ExtraBold),
                 color = directionColor,
                 maxLines = 1,
               )
             }
             Text(
-              text = if (quote != null) "Tocar = Fijar" else "Sin precio",
-              style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+              text = if (quote != null) "TOCAR • FIJAR" else "SIN PRECIO",
+              style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.5.sp, letterSpacing = 0.5.sp),
               color =
                 if (quote != null) MaterialTheme.colorScheme.primary
                 else MaterialTheme.colorScheme.onSurfaceVariant,
-              fontWeight = FontWeight.SemiBold,
+              fontWeight = FontWeight.Bold,
             )
           }
         }
@@ -1092,40 +1136,52 @@ fun CompactPnlStrip(
   ) {
     val isLightPnl = isCurrentThemeLight()
     Surface(
-      shape = RoundedCornerShape(22.dp),
+      shape = RoundedCornerShape(24.dp),
       color = Color.Transparent,
       border =
         BorderStroke(
-          width = 1.dp,
-          brush = bentoBorderGradient(tradingColors.subtleBorder, tradingColors.loss, accentAlpha = 0.55f, isLight = isLightPnl),
+          width = 1.1.dp,
+          brush = bentoBorderGradient(tradingColors.subtleBorder, tradingColors.loss, accentAlpha = 0.66f, isLight = isLightPnl),
         ),
       modifier =
         Modifier.weight(1f)
-          .clip(RoundedCornerShape(22.dp))
+          .clip(RoundedCornerShape(24.dp))
           .background(
             brush =
               bentoPillGradient(
-                container = tradingColors.lossContainer.copy(alpha = 0.88f),
+                container = tradingColors.lossContainer.copy(alpha = 0.72f),
                 accent = tradingColors.loss,
-                startAlpha = 0.26f,
-                endAlpha = 0.05f,
-                glassOpacity = if (isLightPnl) 0.90f else 0.84f,
+                startAlpha = 0.34f,
+                endAlpha = 0.08f,
+                glassOpacity = if (isLightPnl) 0.80f else 0.64f,
               ),
           )
           .liquidGlassSheen(isLightPnl)
           .testTag("loss_preview_card"),
     ) {
       Row(
-        modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
+        modifier = Modifier.padding(horizontal = 13.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
       ) {
-        Text(
-          text = "SL",
-          style = MaterialTheme.typography.labelSmall,
-          fontWeight = FontWeight.SemiBold,
-          color = tradingColors.onLossContainer.copy(alpha = 0.85f),
-        )
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+          Box(
+            modifier =
+              Modifier.width(3.5.dp)
+                .height(18.dp)
+                .clip(CircleShape)
+                .background(tradingColors.loss)
+          )
+          Text(
+            text = "RIESGO",
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, letterSpacing = 0.6.sp),
+            fontWeight = FontWeight.ExtraBold,
+            color = tradingColors.onLossContainer.copy(alpha = 0.85f),
+          )
+        }
         AnimatedContent(
           targetState = lossText,
           transitionSpec = { fadeIn(tween(130)) togetherWith fadeOut(tween(130)) },
@@ -1133,7 +1189,7 @@ fun CompactPnlStrip(
         ) { txt ->
           Text(
             text = txt,
-            style = MonoNumericStyle.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold),
+            style = MonoNumericStyle.copy(fontSize = 15.sp, fontWeight = FontWeight.ExtraBold),
             color = tradingColors.loss,
             maxLines = 1,
           )
@@ -1142,40 +1198,52 @@ fun CompactPnlStrip(
     }
 
     Surface(
-      shape = RoundedCornerShape(22.dp),
+      shape = RoundedCornerShape(24.dp),
       color = Color.Transparent,
       border =
         BorderStroke(
-          width = 1.dp,
-          brush = bentoBorderGradient(tradingColors.subtleBorder, tradingColors.profit, accentAlpha = 0.55f, isLight = isLightPnl),
+          width = 1.1.dp,
+          brush = bentoBorderGradient(tradingColors.subtleBorder, tradingColors.profit, accentAlpha = 0.66f, isLight = isLightPnl),
         ),
       modifier =
         Modifier.weight(1f)
-          .clip(RoundedCornerShape(22.dp))
+          .clip(RoundedCornerShape(24.dp))
           .background(
             brush =
               bentoPillGradient(
-                container = tradingColors.profitContainer.copy(alpha = 0.88f),
+                container = tradingColors.profitContainer.copy(alpha = 0.72f),
                 accent = tradingColors.profit,
-                startAlpha = 0.26f,
-                endAlpha = 0.05f,
-                glassOpacity = if (isLightPnl) 0.90f else 0.84f,
+                startAlpha = 0.34f,
+                endAlpha = 0.08f,
+                glassOpacity = if (isLightPnl) 0.80f else 0.64f,
               ),
           )
           .liquidGlassSheen(isLightPnl)
           .testTag("profit_preview_card"),
     ) {
       Row(
-        modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
+        modifier = Modifier.padding(horizontal = 13.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
       ) {
-        Text(
-          text = "TP",
-          style = MaterialTheme.typography.labelSmall,
-          fontWeight = FontWeight.SemiBold,
-          color = tradingColors.onProfitContainer.copy(alpha = 0.85f),
-        )
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+          Box(
+            modifier =
+              Modifier.width(3.5.dp)
+                .height(18.dp)
+                .clip(CircleShape)
+                .background(tradingColors.profit)
+          )
+          Text(
+            text = "META TP",
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, letterSpacing = 0.6.sp),
+            fontWeight = FontWeight.ExtraBold,
+            color = tradingColors.onProfitContainer.copy(alpha = 0.85f),
+          )
+        }
         AnimatedContent(
           targetState = profitText,
           transitionSpec = { fadeIn(tween(130)) togetherWith fadeOut(tween(130)) },
@@ -1183,7 +1251,7 @@ fun CompactPnlStrip(
         ) { txt ->
           Text(
             text = txt,
-            style = MonoNumericStyle.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold),
+            style = MonoNumericStyle.copy(fontSize = 15.sp, fontWeight = FontWeight.ExtraBold),
             color = tradingColors.profit,
             maxLines = 1,
           )

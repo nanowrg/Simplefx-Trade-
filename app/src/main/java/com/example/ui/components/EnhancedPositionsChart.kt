@@ -225,23 +225,23 @@ fun EnhancedOpenPositionsChartCard(
       else -> tradingColors.loss
     }
   Surface(
-    shape = RoundedCornerShape(28.dp),
+    shape = RoundedCornerShape(30.dp),
     color = Color.Transparent,
     border =
       BorderStroke(
-        width = 1.dp,
-        brush = bentoBorderGradient(tradingColors.subtleBorder, chartAccent, accentAlpha = 0.44f, isLight = isLightChart),
+        width = 1.2.dp,
+        brush = bentoBorderGradient(tradingColors.subtleBorder, chartAccent, accentAlpha = 0.60f, isLight = isLightChart),
       ),
     modifier =
       modifier
         .fillMaxWidth()
         .liquidGlassCard(
-          shape = RoundedCornerShape(28.dp),
+          shape = RoundedCornerShape(30.dp),
           surface = MaterialTheme.colorScheme.surface,
           accent = chartAccent,
           isLight = isLightChart,
-          topAlpha = 0.14f,
-          midAlpha = 0.04f,
+          topAlpha = 0.20f,
+          midAlpha = 0.07f,
         )
         .testTag("open_positions_chart_card"),
   ) {
@@ -867,9 +867,19 @@ private fun EnhancedChartCanvas(
           path = fillPath,
           brush =
             Brush.verticalGradient(
-              colors = listOf(lineColor.copy(alpha = 0.24f), Color.Transparent),
+              colors = listOf(lineColor.copy(alpha = 0.34f), lineColor.copy(alpha = 0.04f), Color.Transparent),
               startY = 0f,
               endY = chartHeight,
+            ),
+        )
+        drawPath(
+          path = linePath,
+          color = lineColor.copy(alpha = 0.32f),
+          style =
+            Stroke(
+              width = 6.dp.toPx(),
+              cap = StrokeCap.Round,
+              join = StrokeJoin.Round,
             ),
         )
         drawPath(
@@ -877,7 +887,7 @@ private fun EnhancedChartCanvas(
           color = lineColor,
           style =
             Stroke(
-              width = 2.1.dp.toPx(),
+              width = 2.3.dp.toPx(),
               cap = StrokeCap.Round,
               join = StrokeJoin.Round,
             ),

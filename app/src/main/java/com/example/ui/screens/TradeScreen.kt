@@ -64,8 +64,11 @@ import com.example.ui.components.ambientGlassBackdrop
 import com.example.ui.components.isCurrentThemeLight
 import com.example.ui.components.liquidGlassSheen
 import com.example.ui.components.liquidPulseHalo
+import com.example.ui.components.specularSweep
 import com.example.ui.components.springPressScale
 import com.example.ui.theme.LocalTradingColors
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.unit.sp
 
 @Composable
 fun TradeScreen(
@@ -110,8 +113,7 @@ fun TradeScreen(
           primaryOrb = MaterialTheme.colorScheme.primary,
           secondaryOrb = sideOrb,
           isLight = isLight,
-        )
-        .padding(contentPadding),
+        ),
     contentAlignment = Alignment.TopCenter,
   ) {
     Column(
@@ -119,6 +121,7 @@ fun TradeScreen(
         Modifier.widthIn(max = 600.dp)
           .fillMaxSize()
           .verticalScroll(rememberScrollState())
+          .padding(contentPadding)
           .padding(horizontal = 16.dp, vertical = 10.dp),
       verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -191,16 +194,17 @@ fun TradeScreen(
         currencySymbol = currencySymbol,
       )
 
-      // 7. Primary Execute Order CTA
+      // 7. Primary Execute Order CTA — luminous futuristic plasma capsule
       val btnGradient =
-        androidx.compose.ui.graphics.Brush.linearGradient(
+        Brush.linearGradient(
           colors =
             listOf(
+              androidx.compose.ui.graphics.lerp(MaterialTheme.colorScheme.primary, Color.White, 0.14f),
               MaterialTheme.colorScheme.primary,
               androidx.compose.ui.graphics.lerp(
                 MaterialTheme.colorScheme.primary,
                 MaterialTheme.colorScheme.secondary,
-                0.28f,
+                0.38f,
               ),
             ),
         )
@@ -219,32 +223,41 @@ fun TradeScreen(
         shape = CircleShape,
         colors =
           ButtonDefaults.buttonColors(
-            containerColor = if (canExecute) Color.Transparent else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
+            containerColor = if (canExecute) Color.Transparent else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.56f),
             contentColor = MaterialTheme.colorScheme.onPrimary,
-            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
-            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.56f),
+            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.58f),
           ),
-        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp),
+        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 15.dp),
         modifier =
           Modifier.fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .springPressScale(executeInteraction, pressedScale = 0.965f)
+            .heightIn(min = 58.dp)
+            .springPressScale(executeInteraction, pressedScale = 0.96f)
             .liquidPulseHalo(
               color = MaterialTheme.colorScheme.primary,
-              cornerRadius = 28.dp,
+              cornerRadius = 29.dp,
               enabled = isInstant && canExecute,
-              durationMillis = 2100,
-              maxSpreadDp = 4.dp,
-              maxAlpha = 0.38f,
+              durationMillis = 1950,
+              maxSpreadDp = 5.5.dp,
+              maxAlpha = 0.50f,
             )
             .then(
               if (canExecute) {
-                Modifier.drawBehind {
-                  drawRoundRect(
-                    brush = btnGradient,
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2f, size.height / 2f),
-                  )
-                }.clip(CircleShape).liquidGlassSheen(isLight = isLight)
+                Modifier.shadow(
+                  elevation = if (isLight) 10.dp else 18.dp,
+                  shape = CircleShape,
+                  ambientColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
+                  spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
+                )
+                  .drawBehind {
+                    drawRoundRect(
+                      brush = btnGradient,
+                      cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2f, size.height / 2f),
+                    )
+                  }
+                  .clip(CircleShape)
+                  .specularSweep(enabled = true, isLight = isLight, durationMillis = 3600)
+                  .liquidGlassSheen(isLight = isLight)
               } else Modifier
             )
             .testTag("execute_limit_button"),
@@ -264,7 +277,7 @@ fun TradeScreen(
               Icon(
                 imageVector = Icons.Rounded.Bolt,
                 contentDescription = null,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(20.dp),
               )
               Spacer(modifier = Modifier.width(6.dp))
             }
@@ -272,8 +285,8 @@ fun TradeScreen(
               text =
                 if (isInstant) "Ejecutar ${uiState.side.label} ya"
                 else stringResource(R.string.execute_limit_button),
-              style = MaterialTheme.typography.titleMedium,
-              fontWeight = FontWeight.Bold,
+              style = MaterialTheme.typography.titleMedium.copy(letterSpacing = 0.3.sp),
+              fontWeight = FontWeight.ExtraBold,
             )
           }
         }

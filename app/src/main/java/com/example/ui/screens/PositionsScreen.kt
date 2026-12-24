@@ -101,8 +101,7 @@ fun PositionsScreen(
           primaryOrb = deltaOrb,
           secondaryOrb = MaterialTheme.colorScheme.primary,
           isLight = isLight,
-        )
-        .padding(contentPadding),
+        ),
     contentAlignment = Alignment.TopCenter,
   ) {
     Column(
@@ -110,6 +109,7 @@ fun PositionsScreen(
         Modifier.widthIn(max = 600.dp)
           .fillMaxSize()
           .verticalScroll(rememberScrollState())
+          .padding(contentPadding)
           .padding(horizontal = 16.dp, vertical = 10.dp),
       verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
@@ -225,40 +225,56 @@ private fun EmptyDashboardCard(
   val tradingColors = LocalTradingColors.current
   val isLight = isCurrentThemeLight()
   Surface(
-    shape = RoundedCornerShape(28.dp),
+    shape = RoundedCornerShape(30.dp),
     color = Color.Transparent,
     border =
       BorderStroke(
-        width = 1.dp,
-        brush = bentoBorderGradient(tradingColors.subtleBorder, MaterialTheme.colorScheme.primary, accentAlpha = 0.42f, isLight = isLight),
+        width = 1.2.dp,
+        brush = bentoBorderGradient(tradingColors.subtleBorder, MaterialTheme.colorScheme.primary, accentAlpha = 0.58f, isLight = isLight),
       ),
     modifier =
       Modifier.fillMaxWidth()
         .liquidGlassCard(
-          shape = RoundedCornerShape(28.dp),
+          shape = RoundedCornerShape(30.dp),
           surface = MaterialTheme.colorScheme.surface,
           accent = MaterialTheme.colorScheme.primary,
           isLight = isLight,
-          topAlpha = 0.14f,
-          midAlpha = 0.04f,
+          topAlpha = 0.20f,
+          midAlpha = 0.06f,
         ),
   ) {
     Column(
-      modifier = Modifier.fillMaxWidth().padding(24.dp),
+      modifier = Modifier.fillMaxWidth().padding(26.dp),
       horizontalAlignment = Alignment.CenterHorizontally,
-      verticalArrangement = Arrangement.spacedBy(10.dp),
+      verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
       Surface(
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
-        modifier = Modifier.size(52.dp),
+        color = Color.Transparent,
+        border =
+          BorderStroke(
+            1.dp,
+            bentoBorderGradient(tradingColors.subtleBorder, MaterialTheme.colorScheme.primary, accentAlpha = 0.65f, isLight = isLight),
+          ),
+        modifier =
+          Modifier.size(58.dp)
+            .clip(CircleShape)
+            .background(
+              Brush.linearGradient(
+                colors =
+                  listOf(
+                    MaterialTheme.colorScheme.primary.copy(alpha = 0.30f),
+                    MaterialTheme.colorScheme.secondary.copy(alpha = 0.14f),
+                  ),
+              ),
+            ),
       ) {
         Box(contentAlignment = Alignment.Center) {
           Icon(
             imageVector = Icons.Rounded.CandlestickChart,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(26.dp),
+            modifier = Modifier.size(28.dp),
           )
         }
       }

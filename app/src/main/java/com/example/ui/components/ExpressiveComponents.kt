@@ -1189,28 +1189,28 @@ fun EntryAndLevelsCard(
   val isLightEntry = isCurrentThemeLight()
   val sideAccent = if (calculation.side == OrderSide.BUY) tradingColors.profit else tradingColors.loss
   Surface(
-    shape = RoundedCornerShape(28.dp),
+    shape = RoundedCornerShape(30.dp),
     color = Color.Transparent,
     border =
       BorderStroke(
-        width = 1.dp,
-        brush = bentoBorderGradient(tradingColors.subtleBorder, sideAccent, accentAlpha = 0.44f, isLight = isLightEntry),
+        width = 1.2.dp,
+        brush = bentoBorderGradient(tradingColors.subtleBorder, sideAccent, accentAlpha = 0.62f, isLight = isLightEntry),
       ),
     modifier =
       modifier
         .fillMaxWidth()
         .liquidGlassCard(
-          shape = RoundedCornerShape(28.dp),
+          shape = RoundedCornerShape(30.dp),
           surface = MaterialTheme.colorScheme.surface,
           accent = sideAccent,
           isLight = isLightEntry,
-          topAlpha = 0.14f,
-          midAlpha = 0.05f,
+          topAlpha = 0.20f,
+          midAlpha = 0.07f,
         ),
   ) {
     Column(
-      modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 14.dp),
-      verticalArrangement = Arrangement.spacedBy(10.dp),
+      modifier = Modifier.fillMaxWidth().padding(horizontal = 15.dp, vertical = 15.dp),
+      verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
       OutlinedTextField(
         value = entryPriceText,
@@ -1222,7 +1222,7 @@ fun EntryAndLevelsCard(
             style = MonoNumericStyle,
           )
         },
-        textStyle = MonoNumericStyle.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold),
+        textStyle = MonoNumericStyle.copy(fontSize = 21.sp, fontWeight = FontWeight.ExtraBold),
         singleLine = true,
         isError = entryValidationError != null,
         supportingText =
@@ -1238,13 +1238,13 @@ fun EntryAndLevelsCard(
             }
           },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(22.dp),
         colors =
           OutlinedTextFieldDefaults.colors(
             focusedBorderColor = MaterialTheme.colorScheme.primary,
-            unfocusedBorderColor = tradingColors.subtleBorder,
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f),
+            unfocusedBorderColor = tradingColors.subtleBorder.copy(alpha = 0.55f),
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.34f),
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.18f),
             focusedTextColor = MaterialTheme.colorScheme.onSurface,
             unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
             focusedLabelColor = MaterialTheme.colorScheme.primary,
@@ -1277,7 +1277,7 @@ fun EntryAndLevelsCard(
             style = MonoNumericStyle,
           )
         },
-        textStyle = MonoNumericStyle.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold),
+        textStyle = MonoNumericStyle.copy(fontSize = 21.sp, fontWeight = FontWeight.ExtraBold),
         singleLine = true,
         isError = slValidationError != null,
         supportingText =
@@ -1291,13 +1291,13 @@ fun EntryAndLevelsCard(
             }
           },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(22.dp),
         colors =
           OutlinedTextFieldDefaults.colors(
             focusedBorderColor = tradingColors.loss,
-            unfocusedBorderColor = tradingColors.subtleBorder,
-            focusedContainerColor = tradingColors.lossContainer.copy(alpha = 0.28f),
-            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f),
+            unfocusedBorderColor = tradingColors.subtleBorder.copy(alpha = 0.55f),
+            focusedContainerColor = tradingColors.lossContainer.copy(alpha = 0.24f),
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.18f),
             focusedTextColor = MaterialTheme.colorScheme.onSurface,
             unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
             focusedLabelColor = tradingColors.loss,
@@ -1498,39 +1498,75 @@ private fun RiskRewardPositionBar(
 
   Column(
     modifier = Modifier.fillMaxWidth(),
-    verticalArrangement = Arrangement.spacedBy(6.dp),
+    verticalArrangement = Arrangement.spacedBy(7.dp),
   ) {
     Box(
-      modifier = Modifier.fillMaxWidth().height(12.dp),
+      modifier = Modifier.fillMaxWidth().height(16.dp),
       contentAlignment = Alignment.Center,
     ) {
       Row(
-        modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        modifier = Modifier.fillMaxWidth().height(7.dp).clip(CircleShape),
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
       ) {
         Box(
           modifier =
             Modifier.weight(1f)
-              .height(6.dp)
-              .background(leftColor.copy(alpha = if (isValid) 0.78f else 0.55f))
+              .height(7.dp)
+              .background(
+                Brush.horizontalGradient(
+                  colors =
+                    listOf(
+                      leftColor.copy(alpha = if (isValid) 0.95f else 0.45f),
+                      leftColor.copy(alpha = if (isValid) 0.42f else 0.25f),
+                    ),
+                ),
+              )
         )
         Box(
           modifier =
             Modifier.weight(1f)
-              .height(6.dp)
-              .background(rightColor.copy(alpha = if (isValid) 0.78f else 0.55f))
+              .height(7.dp)
+              .background(
+                Brush.horizontalGradient(
+                  colors =
+                    listOf(
+                      rightColor.copy(alpha = if (isValid) 0.42f else 0.25f),
+                      rightColor.copy(alpha = if (isValid) 0.95f else 0.45f),
+                    ),
+                ),
+              )
         )
       }
 
+      // Luminous center Entry fulcrum beacon
       Box(
+        contentAlignment = Alignment.Center,
         modifier =
-          Modifier.size(12.dp)
+          Modifier.size(16.dp)
             .clip(CircleShape)
             .background(
-              if (isValid) MaterialTheme.colorScheme.primary
-              else MaterialTheme.colorScheme.outline
-            )
-      )
+              if (isValid) MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
+              else Color.Transparent
+            ),
+      ) {
+        Box(
+          modifier =
+            Modifier.size(10.dp)
+              .clip(CircleShape)
+              .background(
+                if (isValid) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.outline
+              )
+        )
+        if (isValid) {
+          Box(
+            modifier =
+              Modifier.size(4.dp)
+                .clip(CircleShape)
+                .background(Color.White)
+          )
+        }
+      }
     }
 
     Row(
@@ -1539,19 +1575,22 @@ private fun RiskRewardPositionBar(
     ) {
       Text(
         text = leftLabel,
-        style = MaterialTheme.typography.labelSmall,
+        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.5.sp),
+        fontWeight = FontWeight.Bold,
         color = if (isValid) leftColor else MaterialTheme.colorScheme.onSurfaceVariant,
       )
       Text(
-        text = "Entry",
-        style = MaterialTheme.typography.labelSmall,
+        text = "ENTRY",
+        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp, letterSpacing = 0.8.sp),
+        fontWeight = FontWeight.ExtraBold,
         color =
           if (isValid) MaterialTheme.colorScheme.primary
           else MaterialTheme.colorScheme.onSurfaceVariant,
       )
       Text(
         text = rightLabel,
-        style = MaterialTheme.typography.labelSmall,
+        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.5.sp),
+        fontWeight = FontWeight.Bold,
         color = if (isValid) rightColor else MaterialTheme.colorScheme.onSurfaceVariant,
       )
     }
@@ -1569,59 +1608,76 @@ private fun AutoLevelPill(
 ) {
   val isLightPill = isCurrentThemeLight()
   Surface(
-    shape = RoundedCornerShape(22.dp),
+    shape = RoundedCornerShape(24.dp),
     color = Color.Transparent,
     border =
       BorderStroke(
-        width = 1.dp,
-        brush = bentoBorderGradient(MaterialTheme.colorScheme.outlineVariant, accentColor, accentAlpha = 0.52f, isLight = isLightPill),
+        width = 1.1.dp,
+        brush = bentoBorderGradient(MaterialTheme.colorScheme.outlineVariant, accentColor, accentAlpha = 0.68f, isLight = isLightPill),
       ),
     modifier =
       modifier
-        .clip(RoundedCornerShape(22.dp))
+        .clip(RoundedCornerShape(24.dp))
         .background(
           brush =
             bentoPillGradient(
               container = containerColor,
               accent = accentColor,
-              startAlpha = 0.28f,
-              endAlpha = 0.06f,
-              glassOpacity = if (isLightPill) 0.90f else 0.84f,
+              startAlpha = 0.36f,
+              endAlpha = 0.08f,
+              glassOpacity = if (isLightPill) 0.80f else 0.64f,
             ),
         )
         .liquidGlassSheen(isLightPill),
   ) {
-    Column(
+    Row(
       modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
-      verticalArrangement = Arrangement.spacedBy(4.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-      Text(
-        text = title,
-        style = MaterialTheme.typography.labelSmall,
-        color = accentColor,
-        fontWeight = FontWeight.SemiBold,
+      Box(
+        modifier =
+          Modifier.width(4.dp)
+            .height(38.dp)
+            .clip(CircleShape)
+            .background(
+              Brush.verticalGradient(
+                colors = listOf(accentColor, accentColor.copy(alpha = 0.32f)),
+              ),
+            )
       )
-      AnimatedContent(
-        targetState = valueText,
-        transitionSpec = { fadeIn(tween(150)) togetherWith fadeOut(tween(150)) },
-        label = "level_value_anim",
-      ) { animatedValue ->
+      Column(
+        modifier = Modifier.weight(1f),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+      ) {
         Text(
-          text = animatedValue,
-          style = MonoNumericStyle.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold),
-          color = MaterialTheme.colorScheme.onSurface,
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis,
+          text = title.uppercase(Locale.US),
+          style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp, letterSpacing = 0.7.sp),
+          color = accentColor,
+          fontWeight = FontWeight.ExtraBold,
         )
-      }
-      if (!subtitleText.isNullOrBlank()) {
-        Text(
-          text = subtitleText,
-          style = MaterialTheme.typography.labelSmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis,
-        )
+        AnimatedContent(
+          targetState = valueText,
+          transitionSpec = { fadeIn(tween(150)) togetherWith fadeOut(tween(150)) },
+          label = "level_value_anim",
+        ) { animatedValue ->
+          Text(
+            text = animatedValue,
+            style = MonoNumericStyle.copy(fontSize = 20.sp, fontWeight = FontWeight.ExtraBold),
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+          )
+        }
+        if (!subtitleText.isNullOrBlank()) {
+          Text(
+            text = subtitleText,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+          )
+        }
       }
     }
   }

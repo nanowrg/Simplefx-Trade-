@@ -133,10 +133,28 @@ fun LiveCapitalHeaderCard(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
       ) {
+        val headerIsLight = isCurrentThemeLight()
         Surface(
           shape = CircleShape,
-          color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
-          modifier = Modifier.size(40.dp),
+          color = Color.Transparent,
+          border =
+            BorderStroke(
+              1.dp,
+              bentoBorderGradient(tradingColors.subtleBorder, MaterialTheme.colorScheme.primary, accentAlpha = 0.70f, isLight = headerIsLight),
+            ),
+          modifier =
+            Modifier.size(42.dp)
+              .clip(CircleShape)
+              .background(
+                Brush.linearGradient(
+                  colors =
+                    listOf(
+                      MaterialTheme.colorScheme.primary.copy(alpha = 0.34f),
+                      MaterialTheme.colorScheme.secondary.copy(alpha = 0.16f),
+                    ),
+                ),
+              )
+              .liquidGlassSheen(headerIsLight),
         ) {
           Box(contentAlignment = Alignment.Center) {
             Icon(
@@ -150,7 +168,8 @@ fun LiveCapitalHeaderCard(
         Column {
           Text(
             text = stringResource(R.string.tab_positions),
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.headlineSmall.copy(letterSpacing = (-0.5).sp),
+            fontWeight = FontWeight.ExtraBold,
             color = MaterialTheme.colorScheme.onBackground,
           )
           Text(
@@ -223,37 +242,38 @@ fun LiveCapitalHeaderCard(
 
     Box(modifier = Modifier.fillMaxWidth()) {
       Surface(
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(30.dp),
         color = Color.Transparent,
         border =
           BorderStroke(
-            width = 1.dp,
-            brush = bentoBorderGradient(tradingColors.subtleBorder, capitalAccent, accentAlpha = 0.50f, isLight = isLightCapital),
+            width = 1.2.dp,
+            brush = bentoBorderGradient(tradingColors.subtleBorder, capitalAccent, accentAlpha = 0.68f, isLight = isLightCapital),
           ),
         modifier =
           Modifier.fillMaxWidth()
             .liquidPulseHalo(
               color = capitalAccent,
-              cornerRadius = 28.dp,
+              cornerRadius = 30.dp,
               enabled = hasCredentials,
-              durationMillis = 2800,
-              maxSpreadDp = 3.5.dp,
-              maxAlpha = 0.28f,
+              durationMillis = 2700,
+              maxSpreadDp = 5.dp,
+              maxAlpha = 0.36f,
             )
             .liquidGlassCard(
-              shape = RoundedCornerShape(28.dp),
+              shape = RoundedCornerShape(30.dp),
               surface = MaterialTheme.colorScheme.surface,
               accent = capitalAccent,
               isLight = isLightCapital,
-              topAlpha = 0.20f,
-              midAlpha = 0.07f,
+              topAlpha = 0.26f,
+              midAlpha = 0.10f,
             )
+            .specularSweep(enabled = hasCredentials, isLight = isLightCapital, durationMillis = 4800)
             .clickable(enabled = hasCredentials && accounts.size > 1) { showAccountMenu = true }
             .testTag("live_capital_card"),
       ) {
         Column(
-          modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp),
-          verticalArrangement = Arrangement.spacedBy(12.dp),
+          modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 18.dp),
+          verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
           Row(
             modifier = Modifier.fillMaxWidth(),
@@ -290,7 +310,12 @@ fun LiveCapitalHeaderCard(
                   } else {
                     "$0.00"
                   },
-                style = MonoNumericStyle.copy(fontSize = 26.sp, fontWeight = FontWeight.Bold),
+                style =
+                  MonoNumericStyle.copy(
+                    fontSize = 31.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = (-0.9).sp,
+                  ),
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -504,42 +529,53 @@ private fun CapitalMetricPill(
   val tradingColors = LocalTradingColors.current
   val isLightMetric = isCurrentThemeLight()
   Surface(
-    shape = RoundedCornerShape(20.dp),
+    shape = RoundedCornerShape(22.dp),
     color = Color.Transparent,
     border =
       BorderStroke(
         width = 1.dp,
-        brush = bentoBorderGradient(tradingColors.subtleBorder, accentColor, accentAlpha = 0.32f, isLight = isLightMetric),
+        brush = bentoBorderGradient(tradingColors.subtleBorder, accentColor, accentAlpha = 0.44f, isLight = isLightMetric),
       ),
     modifier =
       modifier
-        .clip(RoundedCornerShape(20.dp))
+        .clip(RoundedCornerShape(22.dp))
         .background(
           brush =
             bentoPillGradient(
-              container = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.62f),
+              container = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.44f),
               accent = accentColor,
-              startAlpha = 0.20f,
-              endAlpha = 0.04f,
-              glassOpacity = if (isLightMetric) 0.90f else 0.78f,
+              startAlpha = 0.28f,
+              endAlpha = 0.06f,
+              glassOpacity = if (isLightMetric) 0.78f else 0.58f,
             ),
         )
         .liquidGlassSheen(isLightMetric),
   ) {
     Column(
-      modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-      verticalArrangement = Arrangement.spacedBy(2.dp),
+      modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
+      verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-      Text(
-        text = label,
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-      )
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+      ) {
+        Box(
+          modifier =
+            Modifier.size(5.dp)
+              .clip(CircleShape)
+              .background(accentColor.copy(alpha = 0.85f))
+        )
+        Text(
+          text = label,
+          style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+        )
+      }
       Text(
         text = value,
-        style = MonoNumericStyle.copy(fontSize = 12.sp, fontWeight = FontWeight.Bold),
+        style = MonoNumericStyle.copy(fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold),
         color = valueColor,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
@@ -1035,31 +1071,31 @@ fun PositionDashboardCard(
 
   val isLightPos = isCurrentThemeLight()
   Surface(
-    shape = RoundedCornerShape(28.dp),
+    shape = RoundedCornerShape(30.dp),
     color = Color.Transparent,
     border =
       BorderStroke(
-        width = 1.dp,
-        brush = bentoBorderGradient(tradingColors.subtleBorder, netColor, accentAlpha = 0.48f, isLight = isLightPos),
+        width = 1.2.dp,
+        brush = bentoBorderGradient(tradingColors.subtleBorder, netColor, accentAlpha = 0.64f, isLight = isLightPos),
       ),
     modifier =
       modifier
         .fillMaxWidth()
         .liquidPulseHalo(
           color = tradingColors.profit,
-          cornerRadius = 28.dp,
+          cornerRadius = 30.dp,
           enabled = metrics.stopProtection.isProtected,
-          durationMillis = 2500,
-          maxSpreadDp = 3.5.dp,
-          maxAlpha = 0.32f,
+          durationMillis = 2400,
+          maxSpreadDp = 4.5.dp,
+          maxAlpha = 0.42f,
         )
         .liquidGlassCard(
-          shape = RoundedCornerShape(28.dp),
+          shape = RoundedCornerShape(30.dp),
           surface = MaterialTheme.colorScheme.surface,
           accent = netColor,
           isLight = isLightPos,
-          topAlpha = 0.17f,
-          midAlpha = 0.05f,
+          topAlpha = 0.22f,
+          midAlpha = 0.08f,
         )
         .testTag("position_card_${pos.id}"),
   ) {
@@ -1176,7 +1212,7 @@ fun PositionDashboardCard(
               isPositive = metrics.netPnl >= 0.0,
               symbol = currencySymbol,
             ),
-          style = MonoNumericStyle.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold),
+          style = MonoNumericStyle.copy(fontSize = 20.sp, fontWeight = FontWeight.ExtraBold),
           color = netColor,
         )
       }
