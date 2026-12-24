@@ -225,23 +225,23 @@ fun EnhancedOpenPositionsChartCard(
       else -> tradingColors.loss
     }
   Surface(
-    shape = RoundedCornerShape(30.dp),
+    shape = RoundedCornerShape(22.dp),
     color = Color.Transparent,
     border =
       BorderStroke(
-        width = 1.2.dp,
-        brush = bentoBorderGradient(tradingColors.subtleBorder, chartAccent, accentAlpha = 0.60f, isLight = isLightChart),
+        width = 0.75.dp,
+        brush = bentoBorderGradient(tradingColors.subtleBorder, chartAccent, accentAlpha = 0.22f, isLight = isLightChart),
       ),
     modifier =
       modifier
         .fillMaxWidth()
         .liquidGlassCard(
-          shape = RoundedCornerShape(30.dp),
+          shape = RoundedCornerShape(22.dp),
           surface = MaterialTheme.colorScheme.surface,
           accent = chartAccent,
           isLight = isLightChart,
-          topAlpha = 0.20f,
-          midAlpha = 0.07f,
+          topAlpha = 0.06f,
+          midAlpha = 0.02f,
         )
         .testTag("open_positions_chart_card"),
   ) {
@@ -515,8 +515,8 @@ fun EnhancedOpenPositionsChartCard(
         modifier =
           Modifier.fillMaxWidth()
             .height(232.dp)
-            .clip(RoundedCornerShape(22.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.26f))
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (isLightChart) 0.30f else 0.36f))
             .pointerInput(allCandles.size, displayCandles.size) {
               detectTapGestures(
                 onTap = { offset ->
@@ -867,19 +867,9 @@ private fun EnhancedChartCanvas(
           path = fillPath,
           brush =
             Brush.verticalGradient(
-              colors = listOf(lineColor.copy(alpha = 0.34f), lineColor.copy(alpha = 0.04f), Color.Transparent),
+              colors = listOf(lineColor.copy(alpha = 0.20f), Color.Transparent),
               startY = 0f,
               endY = chartHeight,
-            ),
-        )
-        drawPath(
-          path = linePath,
-          color = lineColor.copy(alpha = 0.32f),
-          style =
-            Stroke(
-              width = 6.dp.toPx(),
-              cap = StrokeCap.Round,
-              join = StrokeJoin.Round,
             ),
         )
         drawPath(
@@ -887,7 +877,7 @@ private fun EnhancedChartCanvas(
           color = lineColor,
           style =
             Stroke(
-              width = 2.3.dp.toPx(),
+              width = 2.dp.toPx(),
               cap = StrokeCap.Round,
               join = StrokeJoin.Round,
             ),

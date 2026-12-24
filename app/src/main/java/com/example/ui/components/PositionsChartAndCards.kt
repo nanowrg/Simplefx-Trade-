@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -123,164 +122,83 @@ fun LiveCapitalHeaderCard(
   val totalLiveDelta =
     capitalSummary.totalFloatingProfit + capitalSummary.totalSwap + capitalSummary.totalCommission
 
+  val isLight = isCurrentThemeLight()
+  val capitalAccent =
+    if (!hasCredentials) MaterialTheme.colorScheme.primary
+    else if (totalLiveDelta >= 0.0) tradingColors.profit
+    else tradingColors.loss
+
   Column(modifier = modifier.fillMaxWidth()) {
-    Row(
-      modifier = Modifier.fillMaxWidth(),
-      horizontalArrangement = Arrangement.SpaceBetween,
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    // Centered iOS Header flanked by matching squircle controls
+    Box(modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+      Column(
+        modifier = Modifier.align(Alignment.Center).padding(horizontal = 56.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
       ) {
-        val headerIsLight = isCurrentThemeLight()
-        Surface(
-          shape = CircleShape,
-          color = Color.Transparent,
-          border =
-            BorderStroke(
-              1.dp,
-              bentoBorderGradient(tradingColors.subtleBorder, MaterialTheme.colorScheme.primary, accentAlpha = 0.70f, isLight = headerIsLight),
-            ),
-          modifier =
-            Modifier.size(42.dp)
-              .clip(CircleShape)
-              .background(
-                Brush.linearGradient(
-                  colors =
-                    listOf(
-                      MaterialTheme.colorScheme.primary.copy(alpha = 0.34f),
-                      MaterialTheme.colorScheme.secondary.copy(alpha = 0.16f),
-                    ),
-                ),
-              )
-              .liquidGlassSheen(headerIsLight),
-        ) {
-          Box(contentAlignment = Alignment.Center) {
-            Icon(
-              imageVector = Icons.Rounded.CandlestickChart,
-              contentDescription = null,
-              tint = MaterialTheme.colorScheme.primary,
-              modifier = Modifier.size(22.dp),
-            )
-          }
-        }
-        Column {
-          Text(
-            text = stringResource(R.string.tab_positions),
-            style = MaterialTheme.typography.headlineSmall.copy(letterSpacing = (-0.5).sp),
-            fontWeight = FontWeight.ExtraBold,
-            color = MaterialTheme.colorScheme.onBackground,
-          )
-          Text(
-            text = activeAccount?.let { "${it.reality} • ${it.login}" } ?: "Dashboard en vivo",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-          )
-        }
+        Text(
+          text = stringResource(R.string.tab_positions),
+          style = MaterialTheme.typography.titleMedium,
+          fontWeight = FontWeight.SemiBold,
+          color = MaterialTheme.colorScheme.onBackground,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+          text = activeAccount?.let { "${it.reality} • ${it.login}" } ?: "Dashboard en vivo",
+          style = MaterialTheme.typography.labelSmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+        )
       }
 
-      val isLightHeader = isCurrentThemeLight()
-      val headerHaptics = LocalHapticFeedback.current
-      val posSettingsInteraction = remember { MutableInteractionSource() }
-
-      Surface(
-        shape = CircleShape,
-        color = Color.Transparent,
-        border =
-          BorderStroke(
-            1.dp,
-            bentoBorderGradient(tradingColors.subtleBorder, MaterialTheme.colorScheme.primary, accentAlpha = 0.30f, isLight = isLightHeader),
-          ),
-        modifier =
-          Modifier.minimumInteractiveComponentSize()
-            .size(48.dp)
-            .springPressScale(posSettingsInteraction, pressedScale = 0.92f)
-            .clip(CircleShape)
-            .background(
-              bentoPillGradient(
-                container = MaterialTheme.colorScheme.surface,
-                accent = MaterialTheme.colorScheme.primary,
-                startAlpha = 0.14f,
-                endAlpha = 0.03f,
-                glassOpacity = if (isLightHeader) 0.92f else 0.78f,
-              ),
-            )
-            .liquidGlassSheen(isLightHeader)
-            .clickable(interactionSource = posSettingsInteraction, indication = null) {
-              headerHaptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-              onOpenSettings()
-            }
-            .testTag("positions_settings_button"),
-      ) {
-        Box(contentAlignment = Alignment.Center) {
-          Icon(
-            imageVector = Icons.Outlined.Settings,
-            contentDescription = stringResource(R.string.settings_desc),
-            tint = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.size(21.dp),
-          )
-          if (hasCredentials) {
-            LivePulseDot(
-              color = MaterialTheme.colorScheme.primary,
-              dotSize = 6.dp,
-              active = true,
-              modifier = Modifier.align(Alignment.TopEnd).offset(x = (-6).dp, y = 6.dp),
-            )
-          }
-        }
-      }
+      IosSquircleIconButton(
+        icon = Icons.Outlined.Settings,
+        contentDescription = stringResource(R.string.settings_desc),
+        onClick = onOpenSettings,
+        showLiveDot = hasCredentials,
+        modifier = Modifier.align(Alignment.CenterEnd).testTag("positions_settings_button"),
+      )
     }
 
-    Spacer(modifier = Modifier.height(14.dp))
-
-    val isLightCapital = isCurrentThemeLight()
-    val capitalAccent =
-      if (!hasCredentials) MaterialTheme.colorScheme.primary
-      else if (totalLiveDelta >= 0.0) tradingColors.profit
-      else tradingColors.loss
+    Spacer(modifier = Modifier.height(12.dp))
 
     Box(modifier = Modifier.fillMaxWidth()) {
       Surface(
-        shape = RoundedCornerShape(30.dp),
+        shape = RoundedCornerShape(22.dp),
         color = Color.Transparent,
         border =
           BorderStroke(
-            width = 1.2.dp,
-            brush = bentoBorderGradient(tradingColors.subtleBorder, capitalAccent, accentAlpha = 0.68f, isLight = isLightCapital),
+            width = 0.75.dp,
+            brush = bentoBorderGradient(tradingColors.subtleBorder, capitalAccent, accentAlpha = 0.24f, isLight = isLight),
           ),
         modifier =
           Modifier.fillMaxWidth()
-            .liquidPulseHalo(
-              color = capitalAccent,
-              cornerRadius = 30.dp,
-              enabled = hasCredentials,
-              durationMillis = 2700,
-              maxSpreadDp = 5.dp,
-              maxAlpha = 0.36f,
-            )
             .liquidGlassCard(
-              shape = RoundedCornerShape(30.dp),
+              shape = RoundedCornerShape(22.dp),
               surface = MaterialTheme.colorScheme.surface,
               accent = capitalAccent,
-              isLight = isLightCapital,
-              topAlpha = 0.26f,
-              midAlpha = 0.10f,
+              isLight = isLight,
+              topAlpha = 0.08f,
+              midAlpha = 0.02f,
             )
-            .specularSweep(enabled = hasCredentials, isLight = isLightCapital, durationMillis = 4800)
             .clickable(enabled = hasCredentials && accounts.size > 1) { showAccountMenu = true }
             .testTag("live_capital_card"),
       ) {
         Column(
-          modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 18.dp),
+          modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
           verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
+          // Reference-style paired split hero tile: Capital Total | Flotante
           Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
           ) {
-            Column(modifier = Modifier.weight(1f)) {
+            Column(
+              modifier = Modifier.weight(1.25f),
+              horizontalAlignment = Alignment.CenterHorizontally,
+              verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
               Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -288,93 +206,98 @@ fun LiveCapitalHeaderCard(
                 LivePulseDot(
                   color =
                     if (!hasCredentials) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
-                    else if (totalLiveDelta >= 0.0) tradingColors.profit
-                    else tradingColors.loss,
-                  dotSize = 7.dp,
+                    else capitalAccent,
+                  dotSize = 6.dp,
                   active = hasCredentials,
                 )
                 Text(
                   text = stringResource(R.string.total_capital_label),
                   style = MaterialTheme.typography.labelMedium,
                   color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  maxLines = 1,
                 )
-              }
-              Spacer(modifier = Modifier.height(2.dp))
-              Text(
-                text =
-                  if (activeAccount != null) {
-                    TradeCalculator.formatBalance(
-                      capitalSummary.totalCapital,
-                      capitalSummary.currency,
-                    )
-                  } else {
-                    "$0.00"
-                  },
-                style =
-                  MonoNumericStyle.copy(
-                    fontSize = 31.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = (-0.9).sp,
-                  ),
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-              )
-            }
-
-            if (isRefreshing && activeAccount == null) {
-              CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-            } else {
-              Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-              ) {
-                if (hasCredentials && activeAccount != null && abs(totalLiveDelta) > 0.004) {
-                  val isDeltaUp = totalLiveDelta >= 0.0
-                  val deltaColor = if (isDeltaUp) tradingColors.profit else tradingColors.loss
-                  val deltaContainer =
-                    if (isDeltaUp) tradingColors.profitContainer else tradingColors.lossContainer
-                  val deltaFg =
-                    if (isDeltaUp) tradingColors.onProfitContainer else tradingColors.onLossContainer
-                  Surface(
-                    shape = CircleShape,
-                    color = Color.Transparent,
-                    border = BorderStroke(1.dp, deltaColor.copy(alpha = 0.4f)),
-                    modifier =
-                      Modifier.clip(CircleShape)
-                        .background(
-                          bentoPillGradient(
-                            container = deltaContainer.copy(alpha = 0.85f),
-                            accent = deltaColor,
-                            startAlpha = 0.24f,
-                            endAlpha = 0.06f,
-                          ),
-                        ),
-                  ) {
-                    Text(
-                      text =
-                        TradeCalculator.formatCurrencySigned(
-                          amount = totalLiveDelta,
-                          isPositive = isDeltaUp,
-                          symbol = currencySymbol,
-                        ),
-                      style = MonoNumericStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold),
-                      color = deltaFg,
-                      maxLines = 1,
-                      modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                    )
-                  }
-                }
                 if (accounts.size > 1) {
                   Icon(
                     imageVector = Icons.Rounded.KeyboardArrowDown,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(16.dp),
                   )
                 }
               }
+              if (isRefreshing && activeAccount == null) {
+                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+              } else {
+                Text(
+                  text =
+                    if (activeAccount != null) {
+                      TradeCalculator.formatBalance(
+                        capitalSummary.totalCapital,
+                        capitalSummary.currency,
+                      )
+                    } else {
+                      "$0.00"
+                    },
+                  style =
+                    MonoNumericStyle.copy(
+                      fontSize = 24.sp,
+                      fontWeight = FontWeight.Bold,
+                      letterSpacing = (-0.6).sp,
+                    ),
+                  color = MaterialTheme.colorScheme.onSurface,
+                  maxLines = 1,
+                  overflow = TextOverflow.Ellipsis,
+                )
+              }
+            }
+
+            // Hairline vertical divider matching reference split tile
+            Box(
+              modifier =
+                Modifier.padding(horizontal = 10.dp)
+                  .width(0.75.dp)
+                  .height(44.dp)
+                  .background(
+                    if (isLight) tradingColors.subtleBorder.copy(alpha = 0.45f)
+                    else tradingColors.subtleBorder.copy(alpha = 0.55f),
+                  )
+            )
+
+            Column(
+              modifier = Modifier.weight(1f),
+              horizontalAlignment = Alignment.CenterHorizontally,
+              verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+              Text(
+                text = stringResource(R.string.floating_label),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+              )
+              val isDeltaUp = totalLiveDelta >= 0.0
+              Text(
+                text =
+                  if (hasCredentials && activeAccount != null) {
+                    TradeCalculator.formatCurrencySigned(
+                      amount = totalLiveDelta,
+                      isPositive = isDeltaUp,
+                      symbol = currencySymbol,
+                    )
+                  } else {
+                    "+${currencySymbol}0.00"
+                  },
+                style = MonoNumericStyle.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold),
+                color =
+                  if (!hasCredentials || activeAccount == null) MaterialTheme.colorScheme.onSurfaceVariant
+                  else if (isDeltaUp) tradingColors.profit
+                  else tradingColors.loss,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+              )
             }
           }
+
+          IosHairlineDivider()
 
           Row(
             modifier = Modifier.fillMaxWidth(),
@@ -390,22 +313,6 @@ fun LiveCapitalHeaderCard(
                 },
               valueColor = MaterialTheme.colorScheme.onSurface,
               accentColor = MaterialTheme.colorScheme.primary,
-              modifier = Modifier.weight(1f),
-            )
-            CapitalMetricPill(
-              label = stringResource(R.string.floating_label),
-              value =
-                TradeCalculator.formatCurrencySigned(
-                  amount = capitalSummary.totalFloatingProfit,
-                  isPositive = capitalSummary.totalFloatingProfit >= 0.0,
-                  symbol = currencySymbol,
-                ),
-              valueColor =
-                if (capitalSummary.totalFloatingProfit >= 0.0) tradingColors.profit
-                else tradingColors.loss,
-              accentColor =
-                if (capitalSummary.totalFloatingProfit >= 0.0) tradingColors.profit
-                else tradingColors.loss,
               modifier = Modifier.weight(1f),
             )
             CapitalMetricPill(
@@ -426,36 +333,13 @@ fun LiveCapitalHeaderCard(
 
           if (capitalSummary.protectedPositionsCount > 0) {
             Surface(
-              shape = CircleShape,
-              color = Color.Transparent,
-              border =
-                BorderStroke(
-                  width = 1.dp,
-                  brush = bentoBorderGradient(tradingColors.subtleBorder, tradingColors.profit, accentAlpha = 0.58f, isLight = isLightCapital),
-                ),
-              modifier =
-                Modifier.fillMaxWidth()
-                  .liquidPulseHalo(
-                    color = tradingColors.profit,
-                    cornerRadius = 24.dp,
-                    enabled = true,
-                  )
-                  .clip(CircleShape)
-                  .background(
-                    brush =
-                      bentoPillGradient(
-                        container = tradingColors.profitContainer.copy(alpha = 0.88f),
-                        accent = tradingColors.profit,
-                        startAlpha = 0.28f,
-                        endAlpha = 0.06f,
-                        glassOpacity = if (isLightCapital) 0.90f else 0.84f,
-                      ),
-                  )
-                  .liquidGlassSheen(isLightCapital)
-                  .testTag("protected_floor_banner"),
+              shape = RoundedCornerShape(14.dp),
+              color = tradingColors.profitContainer.copy(alpha = if (isLight) 0.45f else 0.30f),
+              border = BorderStroke(0.75.dp, tradingColors.profit.copy(alpha = 0.28f)),
+              modifier = Modifier.fillMaxWidth().testTag("protected_floor_banner"),
             ) {
               Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 7.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
               ) {
@@ -473,7 +357,7 @@ fun LiveCapitalHeaderCard(
                     text =
                       "${stringResource(R.string.protected_floor_label)} (${capitalSummary.protectedPositionsCount})",
                     style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     color = tradingColors.onProfitContainer,
                   )
                 }
@@ -526,48 +410,32 @@ private fun CapitalMetricPill(
   accentColor: Color = valueColor,
   modifier: Modifier = Modifier,
 ) {
-  val tradingColors = LocalTradingColors.current
   val isLightMetric = isCurrentThemeLight()
   Surface(
-    shape = RoundedCornerShape(22.dp),
-    color = Color.Transparent,
-    border =
-      BorderStroke(
-        width = 1.dp,
-        brush = bentoBorderGradient(tradingColors.subtleBorder, accentColor, accentAlpha = 0.44f, isLight = isLightMetric),
-      ),
-    modifier =
-      modifier
-        .clip(RoundedCornerShape(22.dp))
-        .background(
-          brush =
-            bentoPillGradient(
-              container = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.44f),
-              accent = accentColor,
-              startAlpha = 0.28f,
-              endAlpha = 0.06f,
-              glassOpacity = if (isLightMetric) 0.78f else 0.58f,
-            ),
-        )
-        .liquidGlassSheen(isLightMetric),
+    shape = RoundedCornerShape(14.dp),
+    color =
+      if (isLightMetric) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+      else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+    modifier = modifier,
   ) {
-    Column(
-      modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
-      verticalArrangement = Arrangement.spacedBy(3.dp),
+    Row(
+      modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp),
+      horizontalArrangement = Arrangement.SpaceBetween,
+      verticalAlignment = Alignment.CenterVertically,
     ) {
       Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
       ) {
         Box(
           modifier =
             Modifier.size(5.dp)
               .clip(CircleShape)
-              .background(accentColor.copy(alpha = 0.85f))
+              .background(accentColor.copy(alpha = 0.80f))
         )
         Text(
           text = label,
-          style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+          style = MaterialTheme.typography.labelSmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
@@ -575,7 +443,7 @@ private fun CapitalMetricPill(
       }
       Text(
         text = value,
-        style = MonoNumericStyle.copy(fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold),
+        style = MonoNumericStyle.copy(fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold),
         color = valueColor,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
@@ -1071,31 +939,31 @@ fun PositionDashboardCard(
 
   val isLightPos = isCurrentThemeLight()
   Surface(
-    shape = RoundedCornerShape(30.dp),
+    shape = RoundedCornerShape(22.dp),
     color = Color.Transparent,
     border =
       BorderStroke(
-        width = 1.2.dp,
-        brush = bentoBorderGradient(tradingColors.subtleBorder, netColor, accentAlpha = 0.64f, isLight = isLightPos),
+        width = 0.75.dp,
+        brush = bentoBorderGradient(tradingColors.subtleBorder, netColor, accentAlpha = 0.22f, isLight = isLightPos),
       ),
     modifier =
       modifier
         .fillMaxWidth()
         .liquidPulseHalo(
           color = tradingColors.profit,
-          cornerRadius = 30.dp,
+          cornerRadius = 22.dp,
           enabled = metrics.stopProtection.isProtected,
           durationMillis = 2400,
-          maxSpreadDp = 4.5.dp,
-          maxAlpha = 0.42f,
+          maxSpreadDp = 3.5.dp,
+          maxAlpha = 0.28f,
         )
         .liquidGlassCard(
-          shape = RoundedCornerShape(30.dp),
+          shape = RoundedCornerShape(22.dp),
           surface = MaterialTheme.colorScheme.surface,
           accent = netColor,
           isLight = isLightPos,
-          topAlpha = 0.22f,
-          midAlpha = 0.08f,
+          topAlpha = 0.06f,
+          midAlpha = 0.02f,
         )
         .testTag("position_card_${pos.id}"),
   ) {
@@ -1115,71 +983,46 @@ fun PositionDashboardCard(
         ) {
           Box(
             modifier =
-              Modifier.width(4.dp)
-                .height(24.dp)
+              Modifier.size(8.dp)
                 .clip(CircleShape)
-                .background(
-                  Brush.verticalGradient(
-                    colors = listOf(sideColor, sideColor.copy(alpha = 0.35f)),
-                  ),
-                )
+                .background(sideColor)
           )
           Text(
             text = pos.symbol,
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface,
           )
-          Surface(shape = CircleShape, color = sideBg) {
+          Surface(shape = RoundedCornerShape(8.dp), color = sideBg) {
             Text(
               text = if (isBuy) "BUY" else "SELL",
               style = MaterialTheme.typography.labelSmall,
-              fontWeight = FontWeight.Bold,
+              fontWeight = FontWeight.SemiBold,
               color = sideFg,
-              modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+              modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
             )
           }
           Surface(
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+            shape = RoundedCornerShape(8.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
           ) {
             Text(
               text = "${String.format(Locale.US, "%.2f", pos.volume)} L",
-              style = MonoNumericStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
+              style = MonoNumericStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.Medium),
               color = MaterialTheme.colorScheme.onSurfaceVariant,
-              modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+              modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
             )
           }
           if (metrics.stopProtection.isProtected) {
             val isSp = metrics.stopProtection.status == StopProtectionStatus.STOP_PROFIT
             Surface(
-              shape = CircleShape,
-              color = Color.Transparent,
-              border =
-                BorderStroke(
-                  width = 1.dp,
-                  brush = bentoBorderGradient(tradingColors.subtleBorder, tradingColors.profit, accentAlpha = 0.55f, isLight = isLightPos),
-                ),
-              modifier =
-                Modifier.liquidPulseHalo(
-                    color = tradingColors.profit,
-                    cornerRadius = 14.dp,
-                    enabled = true,
-                  )
-                  .clip(CircleShape)
-                  .background(
-                    brush =
-                      bentoPillGradient(
-                        container = tradingColors.profitContainer.copy(alpha = 0.9f),
-                        accent = tradingColors.profit,
-                        startAlpha = 0.28f,
-                        endAlpha = 0.08f,
-                      ),
-                  )
-                  .testTag("stop_protection_badge_${pos.id}"),
+              shape = RoundedCornerShape(8.dp),
+              color = tradingColors.profitContainer.copy(alpha = if (isLightPos) 0.55f else 0.35f),
+              border = BorderStroke(0.75.dp, tradingColors.profit.copy(alpha = 0.30f)),
+              modifier = Modifier.testTag("stop_protection_badge_${pos.id}"),
             ) {
               Row(
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(3.dp),
               ) {
@@ -1196,7 +1039,7 @@ fun PositionDashboardCard(
                     } else {
                       "BE"
                     },
-                  style = MonoNumericStyle.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
+                  style = MonoNumericStyle.copy(fontSize = 10.sp, fontWeight = FontWeight.SemiBold),
                   color = tradingColors.onProfitContainer,
                   maxLines = 1,
                 )
@@ -1212,7 +1055,7 @@ fun PositionDashboardCard(
               isPositive = metrics.netPnl >= 0.0,
               symbol = currencySymbol,
             ),
-          style = MonoNumericStyle.copy(fontSize = 20.sp, fontWeight = FontWeight.ExtraBold),
+          style = MonoNumericStyle.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold),
           color = netColor,
         )
       }
@@ -1229,7 +1072,7 @@ fun PositionDashboardCard(
           )
           Text(
             text = "${fmtPrice(pos.openPrice)} → ${fmtPrice(metrics.livePrice)}",
-            style = MonoNumericStyle.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
+            style = MonoNumericStyle.copy(fontSize = 13.sp, fontWeight = FontWeight.Medium),
             color = MaterialTheme.colorScheme.onSurface,
           )
         }
@@ -1255,7 +1098,7 @@ fun PositionDashboardCard(
               if (metrics.stopProtection.isProtected) tradingColors.profit
               else MaterialTheme.colorScheme.onSurfaceVariant,
             fontWeight =
-              if (metrics.stopProtection.isProtected) FontWeight.Bold else FontWeight.Normal,
+              if (metrics.stopProtection.isProtected) FontWeight.SemiBold else FontWeight.Normal,
           )
           Text(
             text = "${fmtPrice(pos.stopLoss)} / ${fmtPrice(pos.takeProfit)}",
@@ -1270,26 +1113,17 @@ fun PositionDashboardCard(
         }
       }
 
+      IosHairlineDivider()
+
       Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
       ) {
         val floatAccent = if (metrics.liveProfit >= 0.0) tradingColors.profit else tradingColors.loss
         Surface(
-          shape = RoundedCornerShape(16.dp),
-          color = Color.Transparent,
-          modifier =
-            Modifier.weight(1f)
-              .clip(RoundedCornerShape(16.dp))
-              .background(
-                brush =
-                  bentoPillGradient(
-                    container = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.52f),
-                    accent = floatAccent,
-                    startAlpha = 0.20f,
-                    endAlpha = 0.04f,
-                  ),
-              ),
+          shape = RoundedCornerShape(12.dp),
+          color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (isLightPos) 0.50f else 0.42f),
+          modifier = Modifier.weight(1f),
         ) {
           Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
@@ -1315,23 +1149,12 @@ fun PositionDashboardCard(
 
         val swapAccent = if (metrics.swap >= 0.0) tradingColors.profit else tradingColors.loss
         Surface(
-          shape = RoundedCornerShape(16.dp),
-          color = Color.Transparent,
-          modifier =
-            Modifier.weight(1f)
-              .clip(RoundedCornerShape(16.dp))
-              .background(
-                brush =
-                  bentoPillGradient(
-                    container = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.52f),
-                    accent = swapAccent,
-                    startAlpha = 0.20f,
-                    endAlpha = 0.04f,
-                  ),
-              ),
+          shape = RoundedCornerShape(12.dp),
+          color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (isLightPos) 0.50f else 0.42f),
+          modifier = Modifier.weight(1f),
         ) {
           Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
           ) {
             Text(
@@ -1347,7 +1170,7 @@ fun PositionDashboardCard(
                   currencySymbol,
                 ),
               style = MonoNumericStyle.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
-              color = if (metrics.swap >= 0.0) tradingColors.profit else tradingColors.loss,
+              color = swapAccent,
             )
           }
         }
@@ -1361,8 +1184,8 @@ fun PositionDashboardCard(
           OutlinedButton(
             onClick = onPartialCloseClick,
             enabled = !isBusy,
-            shape = CircleShape,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)),
+            shape = RoundedCornerShape(14.dp),
+            border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)),
             modifier =
               Modifier.weight(1f).heightIn(min = 48.dp).testTag("partial_close_btn_${pos.id}"),
           ) {
@@ -1377,10 +1200,10 @@ fun PositionDashboardCard(
         Button(
           onClick = onFullCloseClick,
           enabled = !isBusy,
-          shape = CircleShape,
+          shape = RoundedCornerShape(14.dp),
           colors =
             ButtonDefaults.buttonColors(
-              containerColor = sideColor.copy(alpha = 0.18f),
+              containerColor = sideColor.copy(alpha = if (isLightPos) 0.14f else 0.20f),
               contentColor = sideColor,
             ),
           modifier =
@@ -1388,7 +1211,7 @@ fun PositionDashboardCard(
         ) {
           Text(
             text = stringResource(R.string.close_full_cta),
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.SemiBold,
           )
         }
       }

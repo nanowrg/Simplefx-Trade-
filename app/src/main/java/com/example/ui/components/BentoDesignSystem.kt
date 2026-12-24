@@ -2,7 +2,6 @@ package com.example.ui.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
@@ -19,15 +18,17 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
@@ -41,6 +42,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -72,142 +74,101 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.domain.model.OrderSide
 import com.example.ui.theme.LocalTradingColors
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
 
 /**
- * Returns true when the current MaterialTheme background is light.
- * Automatically adapts Liquid Glass specular highlights to Android Material You Dynamic Colors.
+ * Returns true when the active MaterialTheme background is light.
  */
 @Composable
 fun isCurrentThemeLight(): Boolean = MaterialTheme.colorScheme.background.luminance() > 0.5f
 
 /**
- * Builds a luminous translucent gradient for futuristic iOS / visionOS Liquid Glass cards.
- * Lower opacity lets the living animated aurora backdrop refract richly through each pane.
+ * Calm iOS elevated smoked-glass gradient for content tiles.
+ * Honors Apple iOS 26 HIG: restrained tonal depth for content cards, preserving readability.
  */
 fun bentoCardGradient(
   surface: Color,
   accent: Color,
-  topAlpha: Float = 0.22f,
-  midAlpha: Float = 0.08f,
+  topAlpha: Float = 0.08f,
+  midAlpha: Float = 0.02f,
   endColor: Color = surface,
-  glassOpacity: Float = 0.68f,
+  glassOpacity: Float = 0.88f,
 ): Brush =
   Brush.linearGradient(
     colorStops =
       arrayOf(
-        0.0f to lerp(surface, accent, topAlpha).copy(alpha = (glassOpacity + 0.14f).coerceAtMost(0.92f)),
-        0.46f to lerp(surface, accent, midAlpha).copy(alpha = glassOpacity),
-        1.0f to lerp(endColor, accent, midAlpha * 0.45f).copy(alpha = (glassOpacity - 0.10f).coerceAtLeast(0.46f)),
+        0.0f to lerp(surface, accent, (topAlpha * 0.45f).coerceAtMost(0.14f)).copy(alpha = (glassOpacity + 0.05f).coerceAtMost(0.96f)),
+        0.55f to lerp(surface, accent, (midAlpha * 0.4f).coerceAtMost(0.05f)).copy(alpha = glassOpacity),
+        1.0f to endColor.copy(alpha = (glassOpacity - 0.04f).coerceAtLeast(0.76f)),
       ),
   )
 
 /**
- * Dual-refraction specular rim border evoking curved optical Liquid Glass edges.
+ * Crisp hairline iOS separator rim with gentle top specular edge reflection.
  */
 fun bentoBorderGradient(
   baseBorder: Color,
   accent: Color,
-  accentAlpha: Float = 0.62f,
+  accentAlpha: Float = 0.24f,
   isLight: Boolean = false,
 ): Brush {
-  val specular = if (isLight) Color.White.copy(alpha = 0.96f) else Color.White.copy(alpha = 0.46f)
-  val bounce = if (isLight) Color.White.copy(alpha = 0.65f) else Color.White.copy(alpha = 0.16f)
+  val rim = if (isLight) Color.White.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.14f)
+  val hairline = if (isLight) baseBorder.copy(alpha = 0.36f) else baseBorder.copy(alpha = 0.44f)
   return Brush.linearGradient(
     colorStops =
       arrayOf(
-        0.0f to lerp(accent.copy(alpha = accentAlpha), specular, 0.60f),
-        0.30f to accent.copy(alpha = accentAlpha * 0.85f),
-        0.65f to baseBorder.copy(alpha = if (isLight) 0.34f else 0.22f),
-        1.0f to lerp(accent.copy(alpha = accentAlpha * 0.45f), bounce, 0.50f),
+        0.0f to lerp(hairline, rim, 0.55f),
+        0.45f to lerp(hairline, accent.copy(alpha = accentAlpha.coerceAtMost(0.32f)), 0.35f),
+        1.0f to hairline.copy(alpha = hairline.alpha * 0.65f),
       ),
   )
 }
 
 /**
- * Vibrant frosted diagonal gradient for spatial glass pills, badges, and metric pods.
+ * Subtle tinted gradient for recessed pills, badges, and iOS metric chips.
  */
 fun bentoPillGradient(
   container: Color,
   accent: Color,
-  startAlpha: Float = 0.30f,
-  endAlpha: Float = 0.08f,
-  glassOpacity: Float = 0.72f,
+  startAlpha: Float = 0.14f,
+  endAlpha: Float = 0.04f,
+  glassOpacity: Float = 0.88f,
 ): Brush =
   Brush.linearGradient(
     colors =
       listOf(
-        lerp(container, accent, startAlpha).copy(alpha = (glassOpacity + 0.12f).coerceAtMost(0.94f)),
-        lerp(container, accent, endAlpha).copy(alpha = glassOpacity.coerceAtLeast(0.44f)),
+        lerp(container, accent, (startAlpha * 0.65f).coerceAtMost(0.24f)).copy(alpha = (glassOpacity + 0.04f).coerceAtMost(0.96f)),
+        lerp(container, accent, (endAlpha * 0.5f).coerceAtMost(0.10f)).copy(alpha = glassOpacity.coerceAtLeast(0.72f)),
       ),
   )
 
 /**
- * Sculpted iOS Liquid Glass sheen: top curved gloss band, razor-sharp top rim gleam,
- * and subtle lower bounce highlight.
+ * Whisper-thin top edge highlight reflecting soft overhead light on iOS tiles.
  */
 fun Modifier.liquidGlassSheen(isLight: Boolean): Modifier =
   this.drawWithContent {
     drawContent()
-    val topGloss = if (isLight) Color.White.copy(alpha = 0.52f) else Color.White.copy(alpha = 0.15f)
-    val rimColor = if (isLight) Color.White.copy(alpha = 0.92f) else Color.White.copy(alpha = 0.42f)
-    val bottomBounce = if (isLight) Color.White.copy(alpha = 0.28f) else Color.White.copy(alpha = 0.08f)
-
-    // Upper curved specular reflection band
-    drawRect(
-      brush =
-        Brush.verticalGradient(
-          colors = listOf(topGloss, Color.Transparent),
-          startY = 0f,
-          endY = size.height * 0.38f,
-        ),
-      topLeft = Offset.Zero,
-      size = Size(size.width, size.height * 0.38f),
-    )
-
-    // Razor top specular rim highlight
+    val rimColor = if (isLight) Color.White.copy(alpha = 0.70f) else Color.White.copy(alpha = 0.11f)
     drawLine(
       brush =
         Brush.horizontalGradient(
-          colorStops =
-            arrayOf(
-              0.0f to Color.Transparent,
-              0.18f to rimColor.copy(alpha = rimColor.alpha * 0.7f),
-              0.50f to rimColor,
-              0.82f to rimColor.copy(alpha = rimColor.alpha * 0.7f),
-              1.0f to Color.Transparent,
-            ),
+          colors = listOf(Color.Transparent, rimColor, Color.Transparent),
         ),
-      start = Offset(size.width * 0.08f, 0.9.dp.toPx()),
-      end = Offset(size.width * 0.92f, 0.9.dp.toPx()),
-      strokeWidth = 1.1.dp.toPx(),
-    )
-
-    // Subtle bottom internal light bounce
-    drawLine(
-      brush =
-        Brush.horizontalGradient(
-          colors = listOf(Color.Transparent, bottomBounce, Color.Transparent),
-        ),
-      start = Offset(size.width * 0.20f, size.height - 1.dp.toPx()),
-      end = Offset(size.width * 0.80f, size.height - 1.dp.toPx()),
-      strokeWidth = 0.9.dp.toPx(),
+      start = Offset(size.width * 0.14f, 0.7.dp.toPx()),
+      end = Offset(size.width * 0.86f, 0.7.dp.toPx()),
+      strokeWidth = 0.75.dp.toPx(),
     )
   }
 
 /**
- * Convenience modifier applying deep spatial Liquid Glass surface, prismatic corner bloom,
- * and dual-edge optical sheen.
+ * Standard calm iOS grouped content tile surface (lightweight, high-contrast, minimal GPU cost).
  */
 fun Modifier.liquidGlassCard(
   shape: Shape,
   surface: Color,
   accent: Color,
   isLight: Boolean,
-  topAlpha: Float = 0.22f,
-  midAlpha: Float = 0.08f,
+  topAlpha: Float = 0.08f,
+  midAlpha: Float = 0.02f,
 ): Modifier =
   this
     .clip(shape)
@@ -218,110 +179,39 @@ fun Modifier.liquidGlassCard(
           accent = accent,
           topAlpha = topAlpha,
           midAlpha = midAlpha,
-          glassOpacity = if (isLight) 0.78f else 0.58f,
+          glassOpacity = if (isLight) 0.96f else 0.86f,
         ),
     )
-    .drawWithContent {
-      drawContent()
-      val glowAlpha = if (isLight) 0.19f else 0.20f
-      val rTop = size.minDimension * 0.95f
-      drawCircle(
-        brush =
-          Brush.radialGradient(
-            colors = listOf(accent.copy(alpha = glowAlpha), Color.Transparent),
-            center = Offset(size.width * 0.06f, 0f),
-            radius = rTop,
-          ),
-        radius = rTop,
-        center = Offset(size.width * 0.06f, 0f),
-      )
-      val rBottom = size.minDimension * 0.70f
-      drawCircle(
-        brush =
-          Brush.radialGradient(
-            colors = listOf(Color.White.copy(alpha = if (isLight) 0.20f else 0.055f), Color.Transparent),
-            center = Offset(size.width * 0.96f, size.height * 0.96f),
-            radius = rBottom,
-          ),
-        radius = rBottom,
-        center = Offset(size.width * 0.96f, size.height * 0.96f),
-      )
-    }
     .liquidGlassSheen(isLight)
 
 /**
- * Periodic angled light-sweep gleam gliding across heroic futuristic CTAs and banners.
+ * Intentionally no-op for performance & HIG visual calm (prevents continuous glare overdraw).
+ * Signature kept for clean source compatibility.
  */
 @Composable
 fun Modifier.specularSweep(
   enabled: Boolean = true,
   isLight: Boolean = false,
   durationMillis: Int = 3800,
-): Modifier {
-  if (!enabled) return this
-  val transition = rememberInfiniteTransition(label = "specular_sweep")
-  val progress by
-    transition.animateFloat(
-      initialValue = -0.35f,
-      targetValue = 1.45f,
-      animationSpec =
-        infiniteRepeatable(
-          animation = tween(durationMillis = durationMillis, easing = FastOutSlowInEasing),
-          repeatMode = RepeatMode.Restart,
-        ),
-      label = "sweep_progress",
-    )
-  return this.drawWithContent {
-    drawContent()
-    val bandWidth = size.width * 0.28f
-    val startX = progress * size.width - bandWidth
-    val peakColor = if (isLight) Color.White.copy(alpha = 0.42f) else Color.White.copy(alpha = 0.24f)
-    drawRect(
-      brush =
-        Brush.linearGradient(
-          colors = listOf(Color.Transparent, peakColor, Color.Transparent),
-          start = Offset(startX, 0f),
-          end = Offset(startX + bandWidth, size.height * 0.65f),
-        ),
-      size = size,
-    )
-  }
-}
+): Modifier = this
 
 /**
- * Living animated spatial aurora mesh + subtle telemetry crosshair grid rendered behind screens
- * so futuristic Liquid Glass cards genuinely refract shifting atmospheric light.
+ * Calm, zero-overhead static radial ambient glow pool rendered behind screens.
+ * Inspired by iOS smoked-glass depth: zero per-frame redraws, silky 120fps scrolling.
  */
 @Composable
 fun Modifier.ambientGlassBackdrop(
   primaryOrb: Color,
   secondaryOrb: Color,
   isLight: Boolean,
-): Modifier {
-  val transition = rememberInfiniteTransition(label = "aurora_backdrop")
-  val phase by
-    transition.animateFloat(
-      initialValue = 0f,
-      targetValue = (2f * PI).toFloat(),
-      animationSpec =
-        infiniteRepeatable(
-          animation = tween(durationMillis = 14000, easing = LinearEasing),
-          repeatMode = RepeatMode.Restart,
-        ),
-      label = "aurora_phase",
-    )
-  val tertiaryOrb = MaterialTheme.colorScheme.tertiary
+): Modifier =
+  this.drawBehind {
+    val primaryAlpha = if (isLight) 0.08f else 0.16f
+    val secondaryAlpha = if (isLight) 0.05f else 0.12f
 
-  return this.drawBehind {
-    // 1. Living breathing spatial aurora orbs
-    val primaryAlpha = if (isLight) 0.26f else 0.30f
-    val secondaryAlpha = if (isLight) 0.20f else 0.24f
-    val tertiaryAlpha = if (isLight) 0.14f else 0.17f
-
-    val dx1 = sin(phase.toDouble()).toFloat() * 0.08f
-    val dy1 = cos(phase.toDouble()).toFloat() * 0.04f
-    val c1 = Offset(size.width * (0.18f + dx1), size.height * (0.08f + dy1))
-    val r1 = size.maxDimension * 0.62f
+    // Soft upper ambient warmth pool behind hero tile
+    val r1 = size.width * 0.88f
+    val c1 = Offset(size.width * 0.50f, size.height * 0.24f)
     drawCircle(
       brush =
         Brush.radialGradient(
@@ -333,10 +223,9 @@ fun Modifier.ambientGlassBackdrop(
       center = c1,
     )
 
-    val dx2 = cos((phase * 0.8f).toDouble()).toFloat() * 0.07f
-    val dy2 = sin((phase * 0.9f).toDouble()).toFloat() * 0.06f
-    val c2 = Offset(size.width * (0.88f + dx2), size.height * (0.36f + dy2))
-    val r2 = size.maxDimension * 0.56f
+    // Subtle secondary balance glow lower right
+    val r2 = size.width * 0.72f
+    val c2 = Offset(size.width * 0.82f, size.height * 0.68f)
     drawCircle(
       brush =
         Brush.radialGradient(
@@ -347,70 +236,97 @@ fun Modifier.ambientGlassBackdrop(
       radius = r2,
       center = c2,
     )
+  }
 
-    val dx3 = sin((phase * 0.6f + 1.4f).toDouble()).toFloat() * 0.09f
-    val dy3 = cos((phase * 0.7f + 0.5f).toDouble()).toFloat() * 0.05f
-    val c3 = Offset(size.width * (0.28f + dx3), size.height * (0.84f + dy3))
-    val r3 = size.maxDimension * 0.52f
-    drawCircle(
-      brush =
-        Brush.radialGradient(
-          colors = listOf(tertiaryOrb.copy(alpha = tertiaryAlpha), Color.Transparent),
-          center = c3,
-          radius = r3,
+/**
+ * Hairline horizontal iOS separator line (leading-inset friendly for Inset Grouped lists).
+ */
+@Composable
+fun IosHairlineDivider(
+  modifier: Modifier = Modifier,
+  startIndent: Dp = 0.dp,
+) {
+  val tradingColors = LocalTradingColors.current
+  val isLight = isCurrentThemeLight()
+  val color =
+    if (isLight) tradingColors.subtleBorder.copy(alpha = 0.45f)
+    else tradingColors.subtleBorder.copy(alpha = 0.55f)
+  Box(
+    modifier =
+      modifier
+        .fillMaxWidth()
+        .padding(start = startIndent)
+        .height(0.75.dp)
+        .background(color)
+  )
+}
+
+/**
+ * Matching iOS continuous-squircle header icon button (`48.dp` accessible touch target,
+ * `40.dp` sculpted rounded-square visual matching the reference top-bar icons).
+ */
+@Composable
+fun IosSquircleIconButton(
+  icon: ImageVector,
+  contentDescription: String,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+  showLiveDot: Boolean = false,
+  tint: Color = MaterialTheme.colorScheme.onSurface,
+) {
+  val tradingColors = LocalTradingColors.current
+  val isLight = isCurrentThemeLight()
+  val haptics = LocalHapticFeedback.current
+  val interactionSource = remember { MutableInteractionSource() }
+  val visualShape = RoundedCornerShape(14.dp)
+
+  Box(
+    contentAlignment = Alignment.Center,
+    modifier =
+      modifier
+        .minimumInteractiveComponentSize()
+        .size(48.dp)
+        .springPressScale(interactionSource, pressedScale = 0.92f)
+        .clickable(
+          interactionSource = interactionSource,
+          indication = null,
+        ) {
+          haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+          onClick()
+        },
+  ) {
+    Surface(
+      shape = visualShape,
+      color =
+        if (isLight) MaterialTheme.colorScheme.surface
+        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.78f),
+      border =
+        BorderStroke(
+          width = 0.75.dp,
+          color =
+            if (isLight) tradingColors.subtleBorder.copy(alpha = 0.40f)
+            else Color.White.copy(alpha = 0.08f),
         ),
-      radius = r3,
-      center = c3,
-    )
-
-    // 2. Subtle spatial horizon orbital arc in the upper field
-    val arcColor = if (isLight) primaryOrb.copy(alpha = 0.09f) else Color.White.copy(alpha = 0.055f)
-    val arcR = size.width * 0.86f
-    drawCircle(
-      color = arcColor,
-      radius = arcR,
-      center = Offset(size.width * 0.5f, -arcR * 0.68f),
-      style = Stroke(width = 1.dp.toPx()),
-    )
-    drawCircle(
-      color = arcColor.copy(alpha = arcColor.alpha * 0.6f),
-      radius = arcR * 1.18f,
-      center = Offset(size.width * 0.5f, -arcR * 0.68f),
-      style = Stroke(width = 0.8.dp.toPx()),
-    )
-
-    // 3. Futuristic precision telemetry dot-matrix grid
-    val dotColor = if (isLight) primaryOrb.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.055f)
-    val step = 28.dp.toPx()
-    val dotR = 1.dp.toPx()
-    val crossLen = 2.5.dp.toPx()
-    var row = 0
-    var y = step * 0.5f
-    while (y < size.height) {
-      var col = 0
-      var x = step * 0.5f
-      while (x < size.width) {
-        if (row % 3 == 0 && col % 3 == 0) {
-          drawLine(
-            color = dotColor.copy(alpha = dotColor.alpha * 1.45f),
-            start = Offset(x - crossLen, y),
-            end = Offset(x + crossLen, y),
-            strokeWidth = 0.8.dp.toPx(),
+      modifier = Modifier.size(40.dp),
+    ) {
+      Box(contentAlignment = Alignment.Center) {
+        Icon(
+          imageVector = icon,
+          contentDescription = contentDescription,
+          tint = tint,
+          modifier = Modifier.size(20.dp),
+        )
+        if (showLiveDot) {
+          Box(
+            modifier =
+              Modifier.align(Alignment.TopEnd)
+                .offset(x = (-7).dp, y = 7.dp)
+                .size(6.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primary)
           )
-          drawLine(
-            color = dotColor.copy(alpha = dotColor.alpha * 1.45f),
-            start = Offset(x, y - crossLen),
-            end = Offset(x, y + crossLen),
-            strokeWidth = 0.8.dp.toPx(),
-          )
-        } else {
-          drawCircle(color = dotColor, radius = dotR, center = Offset(x, y))
         }
-        x += step
-        col++
       }
-      y += step
-      row++
     }
   }
 }
@@ -421,7 +337,7 @@ fun Modifier.ambientGlassBackdrop(
 @Composable
 fun Modifier.springPressScale(
   interactionSource: MutableInteractionSource,
-  pressedScale: Float = 0.955f,
+  pressedScale: Float = 0.965f,
 ): Modifier {
   val isPressed by interactionSource.collectIsPressedAsState()
   val scale by
@@ -429,7 +345,7 @@ fun Modifier.springPressScale(
       targetValue = if (isPressed) pressedScale else 1f,
       animationSpec =
         spring(
-          dampingRatio = Spring.DampingRatioMediumBouncy,
+          dampingRatio = Spring.DampingRatioNoBouncy,
           stiffness = Spring.StiffnessMedium,
         ),
       label = "spring_press_scale",
@@ -441,16 +357,16 @@ fun Modifier.springPressScale(
 }
 
 /**
- * Luminous breathing outer pulse halo for live telemetry cards, badges, and instant CTAs.
+ * Subtle breathing outer glow ring reserved strictly for live/protected affordances.
  */
 @Composable
 fun Modifier.liquidPulseHalo(
   color: Color,
-  cornerRadius: Dp = 24.dp,
+  cornerRadius: Dp = 22.dp,
   enabled: Boolean = true,
-  durationMillis: Int = 1900,
-  maxSpreadDp: Dp = 5.5.dp,
-  maxAlpha: Float = 0.52f,
+  durationMillis: Int = 2200,
+  maxSpreadDp: Dp = 3.5.dp,
+  maxAlpha: Float = 0.28f,
 ): Modifier {
   if (!enabled) return this
   val transition = rememberInfiniteTransition(label = "liquid_pulse_halo")
@@ -467,7 +383,7 @@ fun Modifier.liquidPulseHalo(
     )
   return this.drawWithContent {
     drawContent()
-    val alpha = ((1f - pulse) * maxAlpha).coerceIn(0f, 0.58f)
+    val alpha = ((1f - pulse) * maxAlpha).coerceIn(0f, 0.36f)
     val spread = pulse * maxSpreadDp.toPx()
     val rad = cornerRadius.toPx() + spread
     drawRoundRect(
@@ -475,21 +391,27 @@ fun Modifier.liquidPulseHalo(
       topLeft = Offset(-spread, -spread),
       size = Size(size.width + spread * 2f, size.height + spread * 2f),
       cornerRadius = CornerRadius(rad, rad),
-      style = Stroke(width = 1.8.dp.toPx()),
+      style = Stroke(width = 1.2.dp.toPx()),
     )
   }
 }
 
 /**
- * Breathing live signal dot with dual concentric telemetry rings.
+ * Minimal breathing iOS live status dot (single soft expanding halo only when active).
  */
 @Composable
 fun LivePulseDot(
   color: Color,
-  dotSize: Dp = 7.dp,
+  dotSize: Dp = 6.dp,
   active: Boolean = true,
   modifier: Modifier = Modifier,
 ) {
+  if (!active) {
+    Canvas(modifier = modifier.size(dotSize * 2f)) {
+      drawCircle(color = color, radius = dotSize.toPx() / 2f, center = center)
+    }
+    return
+  }
   val transition = rememberInfiniteTransition(label = "live_pulse_dot")
   val phase by
     transition.animateFloat(
@@ -497,36 +419,22 @@ fun LivePulseDot(
       targetValue = 1f,
       animationSpec =
         infiniteRepeatable(
-          animation = tween(durationMillis = 1550, easing = FastOutSlowInEasing),
+          animation = tween(durationMillis = 1900, easing = FastOutSlowInEasing),
           repeatMode = RepeatMode.Restart,
         ),
       label = "dot_phase",
     )
-  Canvas(modifier = modifier.size(dotSize * 2.4f)) {
+  Canvas(modifier = modifier.size(dotSize * 2f)) {
     val coreR = dotSize.toPx() / 2f
-    if (active) {
-      val ringR1 = coreR * (1f + phase * 1.65f)
-      val ringAlpha1 = (1f - phase) * 0.65f
-      drawCircle(color = color.copy(alpha = ringAlpha1), radius = ringR1, center = center)
-      val p2 = (phase + 0.5f) % 1f
-      val ringR2 = coreR * (1f + p2 * 1.65f)
-      drawCircle(
-        color = color.copy(alpha = (1f - p2) * 0.35f),
-        radius = ringR2,
-        center = center,
-        style = Stroke(width = 0.9.dp.toPx()),
-      )
-    }
+    val ringR = coreR * (1f + phase * 1.45f)
+    drawCircle(color = color.copy(alpha = (1f - phase) * 0.45f), radius = ringR, center = center)
     drawCircle(color = color, radius = coreR, center = center)
-    if (active) {
-      drawCircle(color = Color.White.copy(alpha = 0.65f), radius = coreR * 0.38f, center = center)
-    }
   }
 }
 
 /**
- * Futuristic Liquid Glass BUY / SELL paired pill toggle with semantic luminous glow fill,
- * pulsing live signal dot, spring bounce physics, and haptic feedback.
+ * Authentic iOS Segmented Control for BUY / SELL selection.
+ * Calm recessed track with a raised crisp pill thumb, subtle semantic dot, and spring feedback.
  */
 @Composable
 fun BentoPairedSideSwitch(
@@ -539,98 +447,65 @@ fun BentoPairedSideSwitch(
   val isLight = isCurrentThemeLight()
 
   Surface(
-    shape = CircleShape,
-    color = Color.Transparent,
+    shape = RoundedCornerShape(16.dp),
+    color =
+      if (isLight) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f)
+      else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.62f),
     border =
       BorderStroke(
-        width = 1.dp,
-        brush =
-          bentoBorderGradient(
-            baseBorder = tradingColors.subtleBorder,
-            accent = if (selectedSide == OrderSide.BUY) tradingColors.profit else tradingColors.loss,
-            accentAlpha = 0.48f,
-            isLight = isLight,
-          ),
+        width = 0.75.dp,
+        color =
+          if (isLight) tradingColors.subtleBorder.copy(alpha = 0.30f)
+          else Color.White.copy(alpha = 0.06f),
       ),
-    modifier =
-      modifier
-        .fillMaxWidth()
-        .liquidGlassCard(
-          shape = CircleShape,
-          surface = MaterialTheme.colorScheme.surface,
-          accent = if (selectedSide == OrderSide.BUY) tradingColors.profit else tradingColors.loss,
-          isLight = isLight,
-          topAlpha = 0.14f,
-          midAlpha = 0.04f,
-        ),
+    modifier = modifier.fillMaxWidth(),
   ) {
     Row(
-      modifier = Modifier.fillMaxWidth().padding(5.dp),
-      horizontalArrangement = Arrangement.spacedBy(6.dp),
+      modifier = Modifier.fillMaxWidth().padding(4.dp),
+      horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
       OrderSide.entries.forEach { side ->
         val selected = side == selectedSide
         val interactionSource = remember { MutableInteractionSource() }
         val sideAccent = if (side == OrderSide.BUY) tradingColors.profit else tradingColors.loss
-        val targetFg =
+
+        val targetBg =
           when {
-            selected -> if (sideAccent.luminance() > 0.52f) Color(0xFF06150E) else Color.White
-            else -> MaterialTheme.colorScheme.onSurfaceVariant
+            selected && isLight -> MaterialTheme.colorScheme.surface
+            selected && !isLight -> Color(0xFF343843)
+            else -> Color.Transparent
           }
+        val bg by
+          animateColorAsState(
+            targetValue = targetBg,
+            animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium),
+            label = "ios_seg_bg",
+          )
         val fg by
           animateColorAsState(
-            targetFg,
-            spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
-            label = "bento_side_fg",
+            targetValue =
+              if (selected) sideAccent
+              else MaterialTheme.colorScheme.onSurfaceVariant,
+            animationSpec = spring(stiffness = Spring.StiffnessMedium),
+            label = "ios_seg_fg",
           )
 
-        val pillGradient =
-          if (selected) {
-            Brush.linearGradient(
-              colors =
-                listOf(
-                  lerp(sideAccent, Color.White, 0.14f),
-                  sideAccent,
-                  lerp(sideAccent, MaterialTheme.colorScheme.primary, 0.20f),
-                ),
-            )
-          } else {
-            Brush.linearGradient(colors = listOf(Color.Transparent, Color.Transparent))
-          }
-
         Surface(
-          shape = CircleShape,
-          color = Color.Transparent,
+          shape = RoundedCornerShape(12.dp),
+          color = bg,
           border =
             if (selected) {
               BorderStroke(
-                width = 1.dp,
-                brush =
-                  bentoBorderGradient(
-                    baseBorder = sideAccent,
-                    accent = Color.White,
-                    accentAlpha = 0.55f,
-                    isLight = isLight,
-                  ),
+                width = 0.75.dp,
+                color = if (isLight) Color.Black.copy(alpha = 0.06f) else Color.White.copy(alpha = 0.12f),
               )
             } else null,
+          shadowElevation = if (selected && isLight) 1.5.dp else 0.dp,
           modifier =
             Modifier.weight(1f)
               .heightIn(min = 48.dp)
-              .springPressScale(interactionSource, pressedScale = 0.95f)
-              .then(
-                if (selected) {
-                  Modifier.shadow(
-                    elevation = 10.dp,
-                    shape = CircleShape,
-                    ambientColor = sideAccent.copy(alpha = 0.55f),
-                    spotColor = sideAccent.copy(alpha = 0.55f),
-                  )
-                } else Modifier
-              )
-              .clip(CircleShape)
-              .background(brush = pillGradient)
-              .then(if (selected) Modifier.liquidGlassSheen(isLight = isLight) else Modifier)
+              .springPressScale(interactionSource, pressedScale = 0.96f)
+              .clip(RoundedCornerShape(12.dp))
               .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -643,20 +518,21 @@ fun BentoPairedSideSwitch(
               .testTag(if (side == OrderSide.BUY) "side_buy_button" else "side_sell_button"),
         ) {
           Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
           ) {
-            LivePulseDot(
-              color = if (selected) fg else sideAccent.copy(alpha = 0.65f),
-              dotSize = 6.5.dp,
-              active = selected,
+            Box(
+              modifier =
+                Modifier.size(7.dp)
+                  .clip(CircleShape)
+                  .background(if (selected) sideAccent else sideAccent.copy(alpha = 0.45f))
             )
-            Spacer(modifier = Modifier.size(4.dp))
+            Spacer(modifier = Modifier.size(8.dp))
             Text(
               text = side.label,
-              style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 0.6.sp),
-              fontWeight = FontWeight.ExtraBold,
+              style = MaterialTheme.typography.labelLarge,
+              fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
               color = fg,
               maxLines = 1,
             )
@@ -668,7 +544,9 @@ fun BentoPairedSideSwitch(
 }
 
 /**
- * Floating visionOS / iOS 26 Liquid Glass bottom dock adapted to the app's 2 real tabs.
+ * Floating iOS Liquid Glass Tab Bar modeled directly on Apple iOS 26 HIG and the user reference:
+ * rounded translucent capsule floating cleanly above system navigation insets, with stacked
+ * icon + Caption 2 label inside a calm rounded-squircle active highlight.
  */
 @Composable
 fun BentoFloatingBottomDock(
@@ -690,43 +568,39 @@ fun BentoFloatingBottomDock(
     contentAlignment = Alignment.Center,
   ) {
     Surface(
-      shape = RoundedCornerShape(36.dp),
-      color = Color.Transparent,
+      shape = RoundedCornerShape(28.dp),
+      color =
+        if (isLight) MaterialTheme.colorScheme.surface.copy(alpha = 0.90f)
+        else Color(0xFF1F2229).copy(alpha = 0.92f),
       border =
         BorderStroke(
-          width = 1.2.dp,
+          width = 0.75.dp,
           brush =
             bentoBorderGradient(
               baseBorder = tradingColors.subtleBorder,
               accent = MaterialTheme.colorScheme.primary,
-              accentAlpha = 0.56f,
+              accentAlpha = 0.18f,
               isLight = isLight,
             ),
         ),
       modifier =
-        Modifier.widthIn(max = 360.dp)
+        Modifier.widthIn(max = 320.dp)
           .fillMaxWidth()
           .shadow(
-            elevation = if (isLight) 14.dp else 24.dp,
-            shape = RoundedCornerShape(36.dp),
-            ambientColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.30f),
-            spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
+            elevation = if (isLight) 10.dp else 18.dp,
+            shape = RoundedCornerShape(28.dp),
+            ambientColor = Color.Black.copy(alpha = if (isLight) 0.12f else 0.45f),
+            spotColor = Color.Black.copy(alpha = if (isLight) 0.14f else 0.50f),
           )
-          .liquidGlassCard(
-            shape = RoundedCornerShape(36.dp),
-            surface = MaterialTheme.colorScheme.surface,
-            accent = MaterialTheme.colorScheme.primary,
-            isLight = isLight,
-            topAlpha = 0.18f,
-            midAlpha = 0.06f,
-          ),
+          .clip(RoundedCornerShape(28.dp))
+          .liquidGlassSheen(isLight),
     ) {
       Row(
-        modifier = Modifier.fillMaxWidth().padding(6.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
       ) {
-        DockTabPill(
+        IosDockTabItem(
           icon = Icons.Rounded.Bolt,
           label = stringResource(R.string.tab_trade),
           selected = selectedTab == 0,
@@ -738,7 +612,7 @@ fun BentoFloatingBottomDock(
           modifier = Modifier.weight(1f).testTag("nav_tab_trade"),
         )
 
-        DockTabPill(
+        IosDockTabItem(
           icon = Icons.Rounded.CandlestickChart,
           label = stringResource(R.string.tab_positions),
           selected = selectedTab == 1,
@@ -755,7 +629,7 @@ fun BentoFloatingBottomDock(
 }
 
 @Composable
-private fun DockTabPill(
+private fun IosDockTabItem(
   icon: ImageVector,
   label: String,
   selected: Boolean,
@@ -765,81 +639,55 @@ private fun DockTabPill(
 ) {
   val interactionSource = remember { MutableInteractionSource() }
   val isLight = isCurrentThemeLight()
-  val primary = MaterialTheme.colorScheme.primary
-  val secondary = MaterialTheme.colorScheme.secondary
-  val pillGradient =
-    if (selected) {
-      Brush.linearGradient(
-        colors = listOf(lerp(primary, Color.White, 0.14f), primary, lerp(primary, secondary, 0.30f)),
-      )
-    } else {
-      Brush.linearGradient(colors = listOf(Color.Transparent, Color.Transparent))
-    }
+
+  val bg by
+    animateColorAsState(
+      targetValue =
+        when {
+          selected && isLight -> MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+          selected && !isLight -> Color.White.copy(alpha = 0.10f)
+          else -> Color.Transparent
+        },
+      animationSpec = spring(stiffness = Spring.StiffnessMedium),
+      label = "ios_dock_bg",
+    )
   val fg by
     animateColorAsState(
       targetValue =
-        if (selected) MaterialTheme.colorScheme.onPrimary
-        else MaterialTheme.colorScheme.onSurfaceVariant,
-      animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-      label = "dock_pill_fg",
+        when {
+          selected && isLight -> MaterialTheme.colorScheme.primary
+          selected && !isLight -> MaterialTheme.colorScheme.onSurface
+          else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f)
+        },
+      animationSpec = spring(stiffness = Spring.StiffnessMedium),
+      label = "ios_dock_fg",
     )
 
   Surface(
-    shape = CircleShape,
-    color = Color.Transparent,
-    border =
-      if (selected) {
-        BorderStroke(
-          width = 1.dp,
-          brush = bentoBorderGradient(primary, Color.White, accentAlpha = 0.50f, isLight = isLight),
-        )
-      } else null,
+    shape = RoundedCornerShape(18.dp),
+    color = bg,
     modifier =
       modifier
-        .heightIn(min = 48.dp)
-        .springPressScale(interactionSource, pressedScale = 0.93f)
-        .then(
-          if (selected) {
-            Modifier.shadow(
-              elevation = 10.dp,
-              shape = CircleShape,
-              ambientColor = primary.copy(alpha = 0.45f),
-              spotColor = primary.copy(alpha = 0.45f),
-            )
-          } else Modifier
-        )
-        .clip(CircleShape)
-        .background(brush = pillGradient)
-        .then(if (selected) Modifier.liquidGlassSheen(isLight = isLight) else Modifier)
+        .heightIn(min = 50.dp)
+        .springPressScale(interactionSource, pressedScale = 0.94f)
+        .clip(RoundedCornerShape(18.dp))
         .clickable(
           interactionSource = interactionSource,
           indication = null,
           onClick = onClick,
         ),
   ) {
-    Row(
-      modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-      horizontalArrangement = Arrangement.Center,
-      verticalAlignment = Alignment.CenterVertically,
+    Column(
+      modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+      horizontalAlignment = Alignment.CenterHorizontally,
+      verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
       BadgedBox(
         badge = {
           if (badgeCount > 0) {
             Badge(
-              containerColor =
-                if (selected) MaterialTheme.colorScheme.onPrimary
-                else primary,
-              contentColor =
-                if (selected) primary
-                else MaterialTheme.colorScheme.onPrimary,
-              modifier =
-                Modifier.liquidPulseHalo(
-                  color =
-                    if (selected) MaterialTheme.colorScheme.onPrimary
-                    else primary,
-                  cornerRadius = 10.dp,
-                  enabled = !selected,
-                ),
+              containerColor = MaterialTheme.colorScheme.primary,
+              contentColor = MaterialTheme.colorScheme.onPrimary,
             ) {
               Text(badgeCount.toString(), fontSize = 10.sp, fontWeight = FontWeight.Bold)
             }
@@ -850,14 +698,13 @@ private fun DockTabPill(
           imageVector = icon,
           contentDescription = null,
           tint = fg,
-          modifier = Modifier.size(19.dp),
+          modifier = Modifier.size(21.dp),
         )
       }
-      Spacer(modifier = Modifier.width(8.dp))
       Text(
         text = label,
-        style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 0.2.sp),
-        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+        style = MaterialTheme.typography.labelSmall,
+        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
         color = fg,
         maxLines = 1,
       )

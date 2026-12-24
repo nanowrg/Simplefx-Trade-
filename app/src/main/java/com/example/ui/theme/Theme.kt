@@ -20,13 +20,14 @@ import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import com.example.domain.model.AppThemeId
 
-private val ExpressiveShapes =
+// Concentric iOS squircle corner scale (Apple HIG continuous curvature hierarchy)
+private val IosConcentricShapes =
   Shapes(
-    extraSmall = RoundedCornerShape(12.dp),
-    small = RoundedCornerShape(16.dp),
-    medium = RoundedCornerShape(24.dp),
-    large = RoundedCornerShape(28.dp),
-    extraLarge = RoundedCornerShape(32.dp),
+    extraSmall = RoundedCornerShape(10.dp),
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(22.dp),
+    extraLarge = RoundedCornerShape(28.dp),
   )
 
 @Composable
@@ -38,74 +39,79 @@ fun SimpleFxTheme(
   val palette = themeId.palette
   val useDynamic = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
-  val colorScheme =
+  val dynamicScheme =
     when {
       useDynamic && themeId.isLight -> dynamicLightColorScheme(context)
       useDynamic && !themeId.isLight -> dynamicDarkColorScheme(context)
-      themeId.isLight ->
-        lightColorScheme(
-          primary = palette.primary,
-          onPrimary = palette.onPrimary,
-          primaryContainer = palette.surfaceVariant,
-          onPrimaryContainer = palette.onSurface,
-          secondary = palette.secondary,
-          onSecondary = palette.onSecondary,
-          secondaryContainer = palette.surfaceVariant,
-          onSecondaryContainer = palette.onSurface,
-          tertiary = palette.tertiary,
-          onTertiary = palette.onProfitContainer,
-          tertiaryContainer = palette.profitContainer,
-          onTertiaryContainer = palette.onProfitContainer,
-          background = palette.background,
-          onBackground = palette.onSurface,
-          surface = palette.surface,
-          onSurface = palette.onSurface,
-          surfaceVariant = palette.surfaceVariant,
-          onSurfaceVariant = palette.onSurfaceVariant,
-          surfaceContainerLowest = palette.background,
-          surfaceContainerLow = palette.surface,
-          surfaceContainer = palette.surface,
-          surfaceContainerHigh = palette.surfaceVariant,
-          surfaceContainerHighest = palette.surfaceVariant,
-          error = palette.loss,
-          onError = palette.onLossContainer,
-          errorContainer = palette.lossContainer,
-          onErrorContainer = palette.onLossContainer,
-          outline = palette.outline,
-          outlineVariant = palette.outline.copy(alpha = 0.5f),
-        )
-      else ->
-        darkColorScheme(
-          primary = palette.primary,
-          onPrimary = palette.onPrimary,
-          primaryContainer = palette.surfaceVariant,
-          onPrimaryContainer = palette.onSurface,
-          secondary = palette.secondary,
-          onSecondary = palette.onSecondary,
-          secondaryContainer = palette.surfaceVariant,
-          onSecondaryContainer = palette.onSurface,
-          tertiary = palette.tertiary,
-          onTertiary = palette.onProfitContainer,
-          tertiaryContainer = palette.profitContainer,
-          onTertiaryContainer = palette.onProfitContainer,
-          background = palette.background,
-          onBackground = palette.onSurface,
-          surface = palette.surface,
-          onSurface = palette.onSurface,
-          surfaceVariant = palette.surfaceVariant,
-          onSurfaceVariant = palette.onSurfaceVariant,
-          surfaceContainerLowest = palette.background,
-          surfaceContainerLow = palette.surface,
-          surfaceContainer = palette.surface,
-          surfaceContainerHigh = palette.surfaceVariant,
-          surfaceContainerHighest = palette.surfaceVariant,
-          error = palette.loss,
-          onError = palette.onLossContainer,
-          errorContainer = palette.lossContainer,
-          onErrorContainer = palette.onLossContainer,
-          outline = palette.outline,
-          outlineVariant = palette.outline.copy(alpha = 0.5f),
-        )
+      else -> null
+    }
+
+  // Blend Android Material You wallpaper accents seamlessly onto calm iOS grouped surfaces
+  val colorScheme =
+    if (themeId.isLight) {
+      lightColorScheme(
+        primary = dynamicScheme?.primary ?: palette.primary,
+        onPrimary = dynamicScheme?.onPrimary ?: palette.onPrimary,
+        primaryContainer = dynamicScheme?.primaryContainer ?: palette.surfaceVariant,
+        onPrimaryContainer = dynamicScheme?.onPrimaryContainer ?: palette.onSurface,
+        secondary = dynamicScheme?.secondary ?: palette.secondary,
+        onSecondary = dynamicScheme?.onSecondary ?: palette.onSecondary,
+        secondaryContainer = dynamicScheme?.secondaryContainer ?: palette.surfaceVariant,
+        onSecondaryContainer = dynamicScheme?.onSecondaryContainer ?: palette.onSurface,
+        tertiary = dynamicScheme?.tertiary ?: palette.tertiary,
+        onTertiary = dynamicScheme?.onTertiary ?: palette.onProfitContainer,
+        tertiaryContainer = dynamicScheme?.tertiaryContainer ?: palette.profitContainer,
+        onTertiaryContainer = dynamicScheme?.onTertiaryContainer ?: palette.onProfitContainer,
+        background = palette.background,
+        onBackground = palette.onSurface,
+        surface = palette.surface,
+        onSurface = palette.onSurface,
+        surfaceVariant = palette.surfaceVariant,
+        onSurfaceVariant = palette.onSurfaceVariant,
+        surfaceContainerLowest = palette.background,
+        surfaceContainerLow = palette.surface,
+        surfaceContainer = palette.surface,
+        surfaceContainerHigh = palette.surfaceVariant,
+        surfaceContainerHighest = palette.surfaceVariant,
+        error = palette.loss,
+        onError = palette.onLossContainer,
+        errorContainer = palette.lossContainer,
+        onErrorContainer = palette.onLossContainer,
+        outline = palette.outline,
+        outlineVariant = palette.outline.copy(alpha = 0.45f),
+      )
+    } else {
+      darkColorScheme(
+        primary = dynamicScheme?.primary ?: palette.primary,
+        onPrimary = dynamicScheme?.onPrimary ?: palette.onPrimary,
+        primaryContainer = dynamicScheme?.primaryContainer ?: palette.surfaceVariant,
+        onPrimaryContainer = dynamicScheme?.onPrimaryContainer ?: palette.onSurface,
+        secondary = dynamicScheme?.secondary ?: palette.secondary,
+        onSecondary = dynamicScheme?.onSecondary ?: palette.onSecondary,
+        secondaryContainer = dynamicScheme?.secondaryContainer ?: palette.surfaceVariant,
+        onSecondaryContainer = dynamicScheme?.onSecondaryContainer ?: palette.onSurface,
+        tertiary = dynamicScheme?.tertiary ?: palette.tertiary,
+        onTertiary = dynamicScheme?.onTertiary ?: palette.onProfitContainer,
+        tertiaryContainer = dynamicScheme?.tertiaryContainer ?: palette.profitContainer,
+        onTertiaryContainer = dynamicScheme?.onTertiaryContainer ?: palette.onProfitContainer,
+        background = palette.background,
+        onBackground = palette.onSurface,
+        surface = palette.surface,
+        onSurface = palette.onSurface,
+        surfaceVariant = palette.surfaceVariant,
+        onSurfaceVariant = palette.onSurfaceVariant,
+        surfaceContainerLowest = palette.background,
+        surfaceContainerLow = palette.surface,
+        surfaceContainer = palette.surface,
+        surfaceContainerHigh = palette.surfaceVariant,
+        surfaceContainerHighest = palette.surfaceVariant,
+        error = palette.loss,
+        onError = palette.onLossContainer,
+        errorContainer = palette.lossContainer,
+        onErrorContainer = palette.onLossContainer,
+        outline = palette.outline,
+        outlineVariant = palette.outline.copy(alpha = 0.55f),
+      )
     }
 
   val tradingColors =
@@ -136,7 +142,7 @@ fun SimpleFxTheme(
     MaterialTheme(
       colorScheme = colorScheme,
       typography = AppTypography,
-      shapes = ExpressiveShapes,
+      shapes = IosConcentricShapes,
       content = content,
     )
   }

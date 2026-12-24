@@ -193,263 +193,167 @@ fun CompactCapitalEquityCard(
   val ratioLabel =
     String.format(Locale.US, "%.2f", ratio).trimEnd('0').trimEnd('.')
 
-  Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    // Ultra-slim top bar: brand + 1-tap lot/ratio badge + settings icon
+  Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    // Centered iOS top navigation bar flanked by matching squircle buttons (reference format)
     Row(
       modifier = Modifier.fillMaxWidth(),
       horizontalArrangement = Arrangement.SpaceBetween,
       verticalAlignment = Alignment.CenterVertically,
     ) {
-      Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+      IosSquircleIconButton(
+        icon = Icons.Rounded.Tune,
+        contentDescription = stringResource(R.string.quick_params_title),
+        onClick = onOpenQuickParams,
+        modifier = Modifier.testTag("quick_params_button"),
+      )
+
+      Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
       ) {
-        val brandInteraction = isCurrentThemeLight()
-        Surface(
-          shape = CircleShape,
-          color = Color.Transparent,
-          border =
-            BorderStroke(
-              1.dp,
-              bentoBorderGradient(
-                tradingColors.subtleBorder,
-                MaterialTheme.colorScheme.primary,
-                accentAlpha = 0.70f,
-                isLight = brandInteraction,
-              ),
-            ),
-          modifier =
-            Modifier.size(38.dp)
-              .clip(CircleShape)
-              .background(
-                Brush.linearGradient(
-                  colors =
-                    listOf(
-                      MaterialTheme.colorScheme.primary.copy(alpha = 0.34f),
-                      MaterialTheme.colorScheme.secondary.copy(alpha = 0.16f),
-                    ),
-                ),
-              )
-              .liquidGlassSheen(brandInteraction),
-        ) {
-          Box(contentAlignment = Alignment.Center) {
-            Icon(
-              imageVector = Icons.Rounded.Bolt,
-              contentDescription = null,
-              tint = MaterialTheme.colorScheme.primary,
-              modifier = Modifier.size(20.dp),
-            )
-          }
-        }
-        Column {
-          Text(
-            text = stringResource(R.string.header_title),
-            style = MaterialTheme.typography.titleLarge.copy(letterSpacing = (-0.4).sp),
-            fontWeight = FontWeight.ExtraBold,
-            color = MaterialTheme.colorScheme.onBackground,
-          )
-        }
+        Text(
+          text = stringResource(R.string.header_title),
+          style = MaterialTheme.typography.titleMedium,
+          fontWeight = FontWeight.SemiBold,
+          color = MaterialTheme.colorScheme.onBackground,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+          text = "${String.format(Locale.US, "%.2f", lotSize)} L • 1:$ratioLabel",
+          style = MaterialTheme.typography.labelSmall,
+          color = onSurfaceVariant,
+          maxLines = 1,
+        )
       }
 
-      val isLight = isCurrentThemeLight()
-      val haptics = LocalHapticFeedback.current
-      val quickInteraction = remember { MutableInteractionSource() }
-      val settingsInteraction = remember { MutableInteractionSource() }
-
-      Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-      ) {
-        Surface(
-          shape = CircleShape,
-          color = Color.Transparent,
-          border =
-            BorderStroke(
-              1.dp,
-              bentoBorderGradient(tradingColors.subtleBorder, MaterialTheme.colorScheme.primary, accentAlpha = 0.36f, isLight = isLight),
-            ),
-          modifier =
-            Modifier.minimumInteractiveComponentSize()
-              .springPressScale(quickInteraction, pressedScale = 0.94f)
-              .clip(CircleShape)
-              .background(
-                bentoPillGradient(
-                  container = MaterialTheme.colorScheme.surfaceVariant,
-                  accent = MaterialTheme.colorScheme.primary,
-                  startAlpha = 0.16f,
-                  endAlpha = 0.04f,
-                  glassOpacity = if (isLight) 0.90f else 0.76f,
-                ),
-              )
-              .liquidGlassSheen(isLight)
-              .clickable(interactionSource = quickInteraction, indication = null) {
-                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                onOpenQuickParams()
-              }
-              .testTag("quick_params_button"),
-        ) {
-          Row(
-            modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-          ) {
-            Icon(
-              imageVector = Icons.Rounded.Tune,
-              contentDescription = null,
-              tint = MaterialTheme.colorScheme.primary,
-              modifier = Modifier.size(14.dp),
-            )
-            Text(
-              text = "${String.format(Locale.US, "%.2f", lotSize)}L • 1:$ratioLabel",
-              style = MonoNumericStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold),
-              color = MaterialTheme.colorScheme.onSurface,
-            )
-          }
-        }
-
-        Surface(
-          shape = CircleShape,
-          color = Color.Transparent,
-          border =
-            BorderStroke(
-              1.dp,
-              bentoBorderGradient(tradingColors.subtleBorder, MaterialTheme.colorScheme.primary, accentAlpha = 0.30f, isLight = isLight),
-            ),
-          modifier =
-            Modifier.minimumInteractiveComponentSize()
-              .size(48.dp)
-              .springPressScale(settingsInteraction, pressedScale = 0.92f)
-              .clip(CircleShape)
-              .background(
-                bentoPillGradient(
-                  container = MaterialTheme.colorScheme.surface,
-                  accent = MaterialTheme.colorScheme.primary,
-                  startAlpha = 0.14f,
-                  endAlpha = 0.03f,
-                  glassOpacity = if (isLight) 0.92f else 0.78f,
-                ),
-              )
-              .liquidGlassSheen(isLight)
-              .clickable(interactionSource = settingsInteraction, indication = null) {
-                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                onOpenSettings()
-              }
-              .testTag("settings_button"),
-        ) {
-          Box(contentAlignment = Alignment.Center) {
-            Icon(
-              imageVector = Icons.Outlined.Settings,
-              contentDescription = stringResource(R.string.settings_desc),
-              tint = MaterialTheme.colorScheme.onSurface,
-              modifier = Modifier.size(21.dp),
-            )
-            if (hasCredentials) {
-              LivePulseDot(
-                color = MaterialTheme.colorScheme.primary,
-                dotSize = 6.dp,
-                active = true,
-                modifier = Modifier.align(Alignment.TopEnd).offset(x = (-6).dp, y = 6.dp),
-              )
-            }
-          }
-        }
-      }
+      IosSquircleIconButton(
+        icon = Icons.Outlined.Settings,
+        contentDescription = stringResource(R.string.settings_desc),
+        onClick = onOpenSettings,
+        showLiveDot = hasCredentials,
+        modifier = Modifier.testTag("settings_button"),
+      )
     }
 
-    // Unified Capital + Live Animated Equity Curve Card
+    // Paired Split Hero Tile (reference 22°C | 24°C structure) + slim equity curve
     val isLightCard = isCurrentThemeLight()
     Box(modifier = Modifier.fillMaxWidth()) {
       Surface(
-        shape = RoundedCornerShape(30.dp),
+        shape = RoundedCornerShape(22.dp),
         color = Color.Transparent,
         border =
           BorderStroke(
-            width = 1.2.dp,
-            brush = bentoBorderGradient(tradingColors.subtleBorder, curveColor, accentAlpha = 0.68f, isLight = isLightCard),
+            width = 0.75.dp,
+            brush = bentoBorderGradient(tradingColors.subtleBorder, curveColor, accentAlpha = 0.28f, isLight = isLightCard),
           ),
         modifier =
           Modifier.fillMaxWidth()
-            .liquidPulseHalo(
-              color = curveColor,
-              cornerRadius = 30.dp,
-              enabled = hasCredentials,
-              durationMillis = 2700,
-              maxSpreadDp = 5.dp,
-              maxAlpha = 0.36f,
-            )
             .liquidGlassCard(
-              shape = RoundedCornerShape(30.dp),
+              shape = RoundedCornerShape(22.dp),
               surface = surfaceColor,
               accent = curveColor,
               isLight = isLightCard,
-              topAlpha = 0.26f,
-              midAlpha = 0.10f,
+              topAlpha = 0.12f,
+              midAlpha = 0.03f,
             )
-            .specularSweep(enabled = hasCredentials, isLight = isLightCard, durationMillis = 4800)
             .clickable(enabled = hasCredentials) {
               if (accounts.size > 1) showAccountMenu = true else onRefreshBalance()
             }
             .testTag("live_equity_curve_card"),
       ) {
         Column(
-          modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
-          verticalArrangement = Arrangement.spacedBy(8.dp),
+          modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+          verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+          // Paired Split Metric Row: Capital Total | Saldo (reference 22°C | 24°C format)
           Row(
             modifier = Modifier.fillMaxWidth().testTag("balance_header_card"),
-            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
           ) {
-            Column(modifier = Modifier.weight(1f)) {
+            Column(
+              modifier = Modifier.weight(1.25f).padding(end = 10.dp),
+              horizontalAlignment = Alignment.CenterHorizontally,
+              verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
               Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
               ) {
                 LivePulseDot(
                   color = if (hasCredentials) curveColor else onSurfaceVariant.copy(alpha = 0.45f),
-                  dotSize = 6.dp,
+                  dotSize = 5.5.dp,
                   active = hasCredentials,
                 )
                 Text(
                   text =
-                    if (activeAccount != null) {
-                      "${stringResource(R.string.total_capital_label)} • ${activeAccount.reality}"
-                    } else {
-                      stringResource(R.string.total_capital_label)
-                    },
+                    if (activeAccount != null) activeAccount.reality
+                    else stringResource(R.string.total_capital_label),
                   style = MaterialTheme.typography.labelSmall,
                   color = onSurfaceVariant,
+                  maxLines = 1,
                 )
                 if (activeAccount != null && accounts.size > 1) {
                   Icon(
                     imageVector = Icons.Rounded.KeyboardArrowDown,
                     contentDescription = null,
                     tint = onSurfaceVariant,
-                    modifier = Modifier.size(14.dp),
+                    modifier = Modifier.size(13.dp),
                   )
                 }
               }
+              Text(
+                text =
+                  if (hasCredentials) {
+                    TradeCalculator.formatBalance(
+                      animatedCapital.toDouble(),
+                      capitalSummary.currency,
+                    )
+                  } else {
+                    "$0.00"
+                  },
+                style =
+                  MonoNumericStyle.copy(
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = (-0.5).sp,
+                  ),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+              )
+              Text(
+                text = stringResource(R.string.total_capital_label),
+                style = MaterialTheme.typography.labelSmall,
+                color = onSurfaceVariant.copy(alpha = 0.8f),
+                maxLines = 1,
+              )
+            }
 
-              Row(
-                verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-              ) {
+            // Hairline vertical iOS divider
+            Box(
+              modifier =
+                Modifier.width(0.75.dp)
+                  .height(44.dp)
+                  .background(tradingColors.subtleBorder.copy(alpha = 0.50f))
+            )
+
+            Column(
+              modifier = Modifier.weight(1f).padding(start = 10.dp),
+              horizontalAlignment = Alignment.CenterHorizontally,
+              verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+              if (isRefreshing && activeAccount == null) {
+                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+              } else {
                 Text(
                   text =
-                    if (hasCredentials) {
-                      TradeCalculator.formatBalance(
-                        animatedCapital.toDouble(),
-                        capitalSummary.currency,
-                      )
+                    if (hasCredentials && activeAccount != null) {
+                      TradeCalculator.formatBalance(activeAccount.balance, activeAccount.currency)
                     } else {
                       "$0.00"
                     },
-                  style =
-                    MonoNumericStyle.copy(
-                      fontSize = 29.sp,
-                      fontWeight = FontWeight.ExtraBold,
-                      letterSpacing = (-0.8).sp,
-                    ),
+                  style = MonoNumericStyle.copy(fontSize = 18.sp, fontWeight = FontWeight.SemiBold),
                   color = MaterialTheme.colorScheme.onSurface,
                   maxLines = 1,
                   overflow = TextOverflow.Ellipsis,
@@ -457,99 +361,59 @@ fun CompactCapitalEquityCard(
                 if (hasCredentials && displayPoints.size >= 2) {
                   val pct =
                     if (abs(startCapital) > 0.01) (periodDelta / abs(startCapital)) * 100.0 else 0.0
-                  val badgeBg =
-                    if (isUp) tradingColors.profitContainer.copy(alpha = 0.85f)
-                    else tradingColors.lossContainer.copy(alpha = 0.85f)
-                  val badgeFg =
-                    if (isUp) tradingColors.onProfitContainer
-                    else tradingColors.onLossContainer
-                  Surface(
-                    shape = CircleShape,
-                    color = Color.Transparent,
-                    border = BorderStroke(1.dp, curveColor.copy(alpha = 0.35f)),
-                    modifier =
-                      Modifier.padding(bottom = 2.dp)
-                        .clip(CircleShape)
-                        .background(
-                          bentoPillGradient(
-                            container = badgeBg,
-                            accent = curveColor,
-                            startAlpha = 0.24f,
-                            endAlpha = 0.06f,
-                          ),
-                        ),
+                  Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(3.dp),
                   ) {
-                    Row(
-                      modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                      verticalAlignment = Alignment.CenterVertically,
-                      horizontalArrangement = Arrangement.spacedBy(3.dp),
-                    ) {
-                      Icon(
-                        imageVector =
-                          if (isUp) Icons.AutoMirrored.Rounded.TrendingUp
-                          else Icons.AutoMirrored.Rounded.TrendingDown,
-                        contentDescription = null,
-                        tint = curveColor,
-                        modifier = Modifier.size(12.dp),
-                      )
-                      Text(
-                        text =
-                          "${TradeCalculator.formatCurrencySigned(periodDelta, isUp, currencySymbol)} (${String.format(Locale.US, "%+.2f%%", pct)})",
-                        style = MonoNumericStyle.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
-                        color = badgeFg,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                      )
-                    }
+                    Icon(
+                      imageVector =
+                        if (isUp) Icons.AutoMirrored.Rounded.TrendingUp
+                        else Icons.AutoMirrored.Rounded.TrendingDown,
+                      contentDescription = null,
+                      tint = curveColor,
+                      modifier = Modifier.size(12.dp),
+                    )
+                    Text(
+                      text = String.format(Locale.US, "%+.2f%%", pct),
+                      style = MonoNumericStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
+                      color = curveColor,
+                      maxLines = 1,
+                    )
                   }
+                } else {
+                  Text(
+                    text = stringResource(R.string.balance_label),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = onSurfaceVariant.copy(alpha = 0.8f),
+                    maxLines = 1,
+                  )
                 }
-              }
-            }
-
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-              if (isRefreshing && activeAccount == null) {
-                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-              } else if (hasCredentials && activeAccount != null) {
-                Text(
-                  text = "Saldo ${TradeCalculator.formatBalance(activeAccount.balance, activeAccount.currency)}",
-                  style = MonoNumericStyle.copy(fontSize = 10.sp),
-                  color = onSurfaceVariant,
-                  maxLines = 1,
-                )
               }
               if (hasDeposits || hasWithdrawals) {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                   if (hasDeposits) {
-                    Surface(
-                      shape = CircleShape,
-                      color = tradingColors.profitContainer.copy(alpha = 0.75f),
-                    ) {
-                      Text(
-                        text = "+Dep",
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
-                        color = tradingColors.onProfitContainer,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
-                      )
-                    }
+                    Text(
+                      text = "+Dep",
+                      style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                      color = tradingColors.profit,
+                      fontWeight = FontWeight.SemiBold,
+                    )
                   }
                   if (hasWithdrawals) {
-                    Surface(
-                      shape = CircleShape,
-                      color = tradingColors.lossContainer.copy(alpha = 0.75f),
-                    ) {
-                      Text(
-                        text = "-Ret",
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
-                        color = tradingColors.onLossContainer,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
-                      )
-                    }
+                    Text(
+                      text = "-Ret",
+                      style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                      color = tradingColors.loss,
+                      fontWeight = FontWeight.SemiBold,
+                    )
                   }
                 }
               }
             }
+          }
+
+          if (hasCredentials && displayPoints.isNotEmpty()) {
+            IosHairlineDivider()
           }
 
           // Compact embedded live sparkline
@@ -558,7 +422,7 @@ fun CompactCapitalEquityCard(
             val lossColor = tradingColors.loss
 
             Canvas(
-              modifier = Modifier.fillMaxWidth().height(52.dp).padding(vertical = 2.dp)
+              modifier = Modifier.fillMaxWidth().height(40.dp).padding(vertical = 2.dp)
             ) {
               val chartW = size.width
               val chartH = size.height
@@ -596,11 +460,11 @@ fun CompactCapitalEquityCard(
 
               val baseY = valToY(startCapital)
               drawLine(
-                color = onSurfaceVariant.copy(alpha = 0.25f),
+                color = onSurfaceVariant.copy(alpha = 0.22f),
                 start = Offset(0f, baseY),
                 end = Offset(chartW, baseY),
-                strokeWidth = 1.dp.toPx(),
-                pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f), 0f),
+                strokeWidth = 0.75.dp.toPx(),
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(5f, 5f), 0f),
               )
 
               val linePath = Path()
@@ -626,29 +490,17 @@ fun CompactCapitalEquityCard(
                   path = fillPath,
                   brush =
                     Brush.verticalGradient(
-                      colors = listOf(curveColor.copy(alpha = 0.36f), curveColor.copy(alpha = 0.04f), Color.Transparent),
+                      colors = listOf(curveColor.copy(alpha = 0.18f), Color.Transparent),
                       startY = 0f,
                       endY = chartH,
                     ),
                 )
-                // Wide ambient neon glow under-stroke
-                drawPath(
-                  path = linePath,
-                  color = curveColor.copy(alpha = 0.32f),
-                  style =
-                    Stroke(
-                      width = 6.5.dp.toPx(),
-                      cap = StrokeCap.Round,
-                      join = StrokeJoin.Round,
-                    ),
-                )
-                // Crisp luminous core stroke
                 drawPath(
                   path = linePath,
                   color = curveColor,
                   style =
                     Stroke(
-                      width = 2.3.dp.toPx(),
+                      width = 1.9.dp.toPx(),
                       cap = StrokeCap.Round,
                       join = StrokeJoin.Round,
                     ),
@@ -663,17 +515,15 @@ fun CompactCapitalEquityCard(
                       val c = coords[idx]
                       val mColor =
                         if (pt.eventType == EquityEventType.DEPOSIT) profitColor else lossColor
-                      drawCircle(color = mColor.copy(alpha = 0.34f), radius = 6.5.dp.toPx(), center = c)
-                      drawCircle(color = mColor, radius = 3.2.dp.toPx(), center = c)
+                      drawCircle(color = mColor.copy(alpha = 0.25f), radius = 5.dp.toPx(), center = c)
+                      drawCircle(color = mColor, radius = 2.6.dp.toPx(), center = c)
                     }
                   }
                 }
 
                 val tip = coords.last()
-                drawCircle(color = curveColor.copy(alpha = 0.24f), radius = 9.5.dp.toPx(), center = tip)
-                drawCircle(color = curveColor.copy(alpha = 0.45f), radius = 5.5.dp.toPx(), center = tip)
-                drawCircle(color = curveColor, radius = 3.3.dp.toPx(), center = tip)
-                drawCircle(color = Color.White, radius = 1.4.dp.toPx(), center = tip)
+                drawCircle(color = curveColor.copy(alpha = 0.22f), radius = 5.5.dp.toPx(), center = tip)
+                drawCircle(color = curveColor, radius = 2.8.dp.toPx(), center = tip)
               }
             }
           } else {
@@ -766,47 +616,36 @@ fun CompactInstrumentQuoteCard(
   val isLightInst = isCurrentThemeLight()
   val cardAccent = if (direction != TickDirection.NEUTRAL) flashTint else catColor
   Surface(
-    shape = RoundedCornerShape(28.dp),
+    shape = RoundedCornerShape(22.dp),
     color = Color.Transparent,
     border =
       BorderStroke(
-        width = 1.dp,
+        width = 0.75.dp,
         brush =
           bentoBorderGradient(
             baseBorder = tradingColors.subtleBorder,
             accent = cardAccent,
             accentAlpha =
               if (direction != TickDirection.NEUTRAL) {
-                (0.45f + flashAlpha.value * 2f).coerceAtMost(0.90f)
+                (0.32f + flashAlpha.value * 1.4f).coerceAtMost(0.65f)
               } else {
-                0.45f
+                0.24f
               },
             isLight = isLightInst,
           ),
       ),
-    modifier =
-      modifier
-        .fillMaxWidth()
-        .liquidPulseHalo(
-          color = tradingColors.profit,
-          cornerRadius = 28.dp,
-          enabled = streamStatus == QuoteStreamStatus.LIVE,
-          durationMillis = 2600,
-          maxSpreadDp = 3.5.dp,
-          maxAlpha = 0.26f,
-        )
-        .testTag("instrument_selector_button"),
+    modifier = modifier.fillMaxWidth().testTag("instrument_selector_button"),
   ) {
     Row(
       modifier =
         Modifier.fillMaxWidth()
           .liquidGlassCard(
-            shape = RoundedCornerShape(28.dp),
+            shape = RoundedCornerShape(22.dp),
             surface = MaterialTheme.colorScheme.surface,
             accent = cardAccent,
             isLight = isLightInst,
-            topAlpha = 0.18f + flashAlpha.value * 0.45f,
-            midAlpha = 0.06f + flashAlpha.value * 0.20f,
+            topAlpha = 0.08f + flashAlpha.value * 0.25f,
+            midAlpha = 0.02f + flashAlpha.value * 0.10f,
           )
           .padding(start = 4.dp, end = 10.dp, top = 6.dp, bottom = 6.dp),
       verticalAlignment = Alignment.CenterVertically,
@@ -875,26 +714,10 @@ fun CompactInstrumentQuoteCard(
           val monogram =
             selectedInstrument.symbol.filter { it.isLetterOrDigit() }.take(2).uppercase(Locale.US)
           Surface(
-            shape = CircleShape,
-            color = Color.Transparent,
-            border =
-              BorderStroke(
-                width = 1.dp,
-                brush = bentoBorderGradient(tradingColors.subtleBorder, catColor, accentAlpha = 0.50f, isLight = isLightInst),
-              ),
-            modifier =
-              Modifier.size(36.dp)
-                .clip(CircleShape)
-                .background(
-                  bentoPillGradient(
-                    container = MaterialTheme.colorScheme.surfaceVariant,
-                    accent = catColor,
-                    startAlpha = 0.28f,
-                    endAlpha = 0.08f,
-                    glassOpacity = if (isLightInst) 0.90f else 0.80f,
-                  ),
-                )
-                .liquidGlassSheen(isLightInst),
+            shape = RoundedCornerShape(12.dp),
+            color = catColor.copy(alpha = 0.14f),
+            border = BorderStroke(0.75.dp, catColor.copy(alpha = 0.26f)),
+            modifier = Modifier.size(36.dp),
           ) {
             Box(contentAlignment = Alignment.Center) {
               Text(
@@ -1130,130 +953,113 @@ fun CompactPnlStrip(
       "+${currencySymbol}0.00"
     }
 
+  // Paired half-width iOS metric tiles (matches reference Off | Close bento cards)
   Row(
     modifier = modifier.fillMaxWidth(),
     horizontalArrangement = Arrangement.spacedBy(10.dp),
   ) {
     val isLightPnl = isCurrentThemeLight()
     Surface(
-      shape = RoundedCornerShape(24.dp),
+      shape = RoundedCornerShape(20.dp),
       color = Color.Transparent,
       border =
         BorderStroke(
-          width = 1.1.dp,
-          brush = bentoBorderGradient(tradingColors.subtleBorder, tradingColors.loss, accentAlpha = 0.66f, isLight = isLightPnl),
+          width = 0.75.dp,
+          brush = bentoBorderGradient(tradingColors.subtleBorder, tradingColors.loss, accentAlpha = 0.28f, isLight = isLightPnl),
         ),
       modifier =
         Modifier.weight(1f)
-          .clip(RoundedCornerShape(24.dp))
-          .background(
-            brush =
-              bentoPillGradient(
-                container = tradingColors.lossContainer.copy(alpha = 0.72f),
-                accent = tradingColors.loss,
-                startAlpha = 0.34f,
-                endAlpha = 0.08f,
-                glassOpacity = if (isLightPnl) 0.80f else 0.64f,
-              ),
+          .liquidGlassCard(
+            shape = RoundedCornerShape(20.dp),
+            surface = MaterialTheme.colorScheme.surface,
+            accent = tradingColors.loss,
+            isLight = isLightPnl,
+            topAlpha = 0.14f,
+            midAlpha = 0.04f,
           )
-          .liquidGlassSheen(isLightPnl)
           .testTag("loss_preview_card"),
     ) {
-      Row(
-        modifier = Modifier.padding(horizontal = 13.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        Row(
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(6.dp),
+      Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 14.dp)) {
+        Icon(
+          imageVector = Icons.AutoMirrored.Rounded.TrendingDown,
+          contentDescription = null,
+          tint = tradingColors.loss,
+          modifier = Modifier.size(16.dp).align(Alignment.TopStart),
+        )
+        Column(
+          modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+          horizontalAlignment = Alignment.CenterHorizontally,
+          verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-          Box(
-            modifier =
-              Modifier.width(3.5.dp)
-                .height(18.dp)
-                .clip(CircleShape)
-                .background(tradingColors.loss)
-          )
+          AnimatedContent(
+            targetState = lossText,
+            transitionSpec = { fadeIn(tween(130)) togetherWith fadeOut(tween(130)) },
+            label = "compact_loss_anim",
+          ) { txt ->
+            Text(
+              text = txt,
+              style = MonoNumericStyle.copy(fontSize = 18.sp, fontWeight = FontWeight.SemiBold),
+              color = MaterialTheme.colorScheme.onSurface,
+              maxLines = 1,
+            )
+          }
           Text(
-            text = "RIESGO",
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, letterSpacing = 0.6.sp),
-            fontWeight = FontWeight.ExtraBold,
-            color = tradingColors.onLossContainer.copy(alpha = 0.85f),
-          )
-        }
-        AnimatedContent(
-          targetState = lossText,
-          transitionSpec = { fadeIn(tween(130)) togetherWith fadeOut(tween(130)) },
-          label = "compact_loss_anim",
-        ) { txt ->
-          Text(
-            text = txt,
-            style = MonoNumericStyle.copy(fontSize = 15.sp, fontWeight = FontWeight.ExtraBold),
-            color = tradingColors.loss,
-            maxLines = 1,
+            text = "Riesgo SL",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
         }
       }
     }
 
     Surface(
-      shape = RoundedCornerShape(24.dp),
+      shape = RoundedCornerShape(20.dp),
       color = Color.Transparent,
       border =
         BorderStroke(
-          width = 1.1.dp,
-          brush = bentoBorderGradient(tradingColors.subtleBorder, tradingColors.profit, accentAlpha = 0.66f, isLight = isLightPnl),
+          width = 0.75.dp,
+          brush = bentoBorderGradient(tradingColors.subtleBorder, tradingColors.profit, accentAlpha = 0.28f, isLight = isLightPnl),
         ),
       modifier =
         Modifier.weight(1f)
-          .clip(RoundedCornerShape(24.dp))
-          .background(
-            brush =
-              bentoPillGradient(
-                container = tradingColors.profitContainer.copy(alpha = 0.72f),
-                accent = tradingColors.profit,
-                startAlpha = 0.34f,
-                endAlpha = 0.08f,
-                glassOpacity = if (isLightPnl) 0.80f else 0.64f,
-              ),
+          .liquidGlassCard(
+            shape = RoundedCornerShape(20.dp),
+            surface = MaterialTheme.colorScheme.surface,
+            accent = tradingColors.profit,
+            isLight = isLightPnl,
+            topAlpha = 0.14f,
+            midAlpha = 0.04f,
           )
-          .liquidGlassSheen(isLightPnl)
           .testTag("profit_preview_card"),
     ) {
-      Row(
-        modifier = Modifier.padding(horizontal = 13.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        Row(
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(6.dp),
+      Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 14.dp)) {
+        Icon(
+          imageVector = Icons.AutoMirrored.Rounded.TrendingUp,
+          contentDescription = null,
+          tint = tradingColors.profit,
+          modifier = Modifier.size(16.dp).align(Alignment.TopStart),
+        )
+        Column(
+          modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+          horizontalAlignment = Alignment.CenterHorizontally,
+          verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-          Box(
-            modifier =
-              Modifier.width(3.5.dp)
-                .height(18.dp)
-                .clip(CircleShape)
-                .background(tradingColors.profit)
-          )
+          AnimatedContent(
+            targetState = profitText,
+            transitionSpec = { fadeIn(tween(130)) togetherWith fadeOut(tween(130)) },
+            label = "compact_profit_anim",
+          ) { txt ->
+            Text(
+              text = txt,
+              style = MonoNumericStyle.copy(fontSize = 18.sp, fontWeight = FontWeight.SemiBold),
+              color = MaterialTheme.colorScheme.onSurface,
+              maxLines = 1,
+            )
+          }
           Text(
-            text = "META TP",
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, letterSpacing = 0.6.sp),
-            fontWeight = FontWeight.ExtraBold,
-            color = tradingColors.onProfitContainer.copy(alpha = 0.85f),
-          )
-        }
-        AnimatedContent(
-          targetState = profitText,
-          transitionSpec = { fadeIn(tween(130)) togetherWith fadeOut(tween(130)) },
-          label = "compact_profit_anim",
-        ) { txt ->
-          Text(
-            text = txt,
-            style = MonoNumericStyle.copy(fontSize = 15.sp, fontWeight = FontWeight.ExtraBold),
-            color = tradingColors.profit,
-            maxLines = 1,
+            text = "Meta TP",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
         }
       }
