@@ -17,6 +17,8 @@ import com.example.domain.model.LiveCapitalSummary
 import com.example.domain.model.LivePositionMetrics
 import com.example.domain.model.OpenPosition
 import com.example.domain.model.OrbBoxState
+import com.example.domain.model.OrbChartSnapshot
+import com.example.domain.model.OrbChartState
 import com.example.domain.model.OrbSessionPreference
 import com.example.domain.model.OrbSessionResolver
 import com.example.domain.model.OrderExecutionState
@@ -59,6 +61,8 @@ data class TradingUiState(
   val quoteStreamStatus: QuoteStreamStatus = QuoteStreamStatus.DISCONNECTED,
   val orbSessionPreference: OrbSessionPreference = OrbSessionPreference.AUTO,
   val orbBoxState: OrbBoxState = OrbBoxState.Idle,
+  val orbChartTimeframe: ChartTimeframe = ChartTimeframe.M5,
+  val orbChartState: OrbChartState = OrbChartState.Hidden,
   val side: OrderSide = OrderSide.BUY,
   val entryPriceText: String = "",
   val stopLossText: String = "",
@@ -169,6 +173,8 @@ class TradingViewModel(application: Application) : AndroidViewModel(application)
 
   private val _orbSessionPreference = MutableStateFlow(OrbSessionPreference.AUTO)
   private val _orbBoxState = MutableStateFlow<OrbBoxState>(OrbBoxState.Idle)
+  private val _orbChartTimeframe = MutableStateFlow(ChartTimeframe.M5)
+  private val _orbChartState = MutableStateFlow<OrbChartState>(OrbChartState.Hidden)
 
   private val _openPositions = MutableStateFlow<List<OpenPosition>>(emptyList())
   private val _isLoadingPositions = MutableStateFlow(false)
@@ -191,6 +197,7 @@ class TradingViewModel(application: Application) : AndroidViewModel(application)
 
   private var accountPollingJob: Job? = null
   private var orbPollingJob: Job? = null
+  private var orbChartPollingJob: Job? = null
   private var positionsPollingJob: Job? = null
   private var chartPollingJob: Job? = null
 
@@ -244,6 +251,8 @@ class TradingViewModel(application: Application) : AndroidViewModel(application)
     val streamStatus: QuoteStreamStatus,
     val orbPref: OrbSessionPreference,
     val orbBoxState: OrbBoxState,
+    val orbChartTimeframe: ChartTimeframe,
+    val orbChartState: OrbChartState,
   )
 
   private data class PositionsSlice(
@@ -314,14 +323,18 @@ class TradingViewModel(application: Application) : AndroidViewModel(application)
       )
     }
 
+  private val orbChartSliceFlow =
+    combine(_orbChartTimeframe, _orbChartState) { tf, state -> tf to state }
+
   private val marketSliceFlow =
     combine(
       repository.liveQuotes,
       repository.quoteStreamStatus,
       _orbSessionPreference,
       _orbBoxState,
-    ) { quotes, status, orbPref, orbBoxState ->
-      MarketSlice(quotes, status, orbPref, orbBoxState)
+      orbChartSliceFlow,
+    ) { quotes, status, orbPref, orbBoxState, (orbTf, orbChartState) ->
+      MarketSlice(quotes, status, orbPref, orbBoxState, orbTf, orbChartState)
     }
 
   private val positionsCoreFlow =
@@ -445,6 +458,8 @@ class TradingViewModel(application: Application) : AndroidViewModel(application)
           quoteStreamStatus = marketSlice.streamStatus,
           orbSessionPreference = marketSlice.orbPref,
           orbBoxState = marketSlice.orbBoxState,
+          orbChartTimeframe = marketSlice.orbChartTimeframe,
+          orbChartState = marketSlice.orbChartState,
           side = formSlice.side,
           entryPriceText = formSlice.entryPriceText,
           stopLossText = formSlice.stopLossText,
@@ -482,6 +497,7 @@ class TradingViewModel(application: Application) : AndroidViewModel(application)
     observeCredentialsForAccountPolling()
     observeSelectedSymbolForQuotes()
     observeInstrumentForOrbBox()
+    observeOrbChart()
     observeAccountForPositionsPolling()
     observeChartSymbolAndTimeframe()
     observeLiveAlertsAndService()
@@ -923,6 +939,119 @@ class TradingViewModel(application: Application) : AndroidViewModel(application)
     _orbSessionPreference.value = _orbSessionPreference.value.next()
   }
 
+  private fun observeOrbChart() {
+    viewModelScope.launch {
+      combine(
+        uiState.map { it.selectedInstrument }.distinctUntilChanged(),
+        _orbChartTimeframe,
+      ) { instrument, timeframe ->
+        instrument to timeframe
+      }
+        .collect { (instrument, timeframe) ->
+          orbChartPollingJob?.cancel()
+          if (instrument == null || !OrbSessionResolver.isAllowedOrbIndex(instrument)) {
+            _orbChartState.value = OrbChartState.Hidden
+          } else {
+            startOrbChartPolling(instrument, timeframe)
+          }
+        }
+    }
+  }
+
+  private fun startOrbChartPolling(instrument: Instrument, timeframe: ChartTimeframe) {
+    orbChartPollingJob?.cancel()
+    val indexSpec = OrbSessionResolver.resolveIndexSpec(instrument)
+    if (indexSpec == null) {
+      _orbChartState.value = OrbChartState.Hidden
+      return
+    }
+
+    orbChartPollingJob =
+      viewModelScope.launch {
+        while (isActive) {
+          val nowMillis = System.currentTimeMillis()
+          val activeWindow =
+            OrbSessionResolver.computeActiveWindow(
+              session = indexSpec.session,
+              nowMillis = nowMillis,
+            )
+
+          if (activeWindow == null) {
+            _orbChartState.value = OrbChartState.Hidden
+            // Re-check periodically so the chart appears automatically when the window opens
+            delay(45_000L)
+            continue
+          }
+
+          val current = _orbChartState.value
+          val hasMatchingReady =
+            current is OrbChartState.Ready &&
+              current.snapshot.instrument.symbol == instrument.symbol &&
+              current.snapshot.timeframe == timeframe
+
+          if (!hasMatchingReady) {
+            _orbChartState.value = OrbChartState.Loading(indexSpec, activeWindow)
+          }
+
+          runCatching {
+            repository.fetchOrbChartSnapshot(
+              instrument = instrument,
+              timeframe = timeframe,
+              settings = settingsFlow.value,
+              nowMillis = nowMillis,
+            )
+          }
+            .onSuccess { snapshot ->
+              if (snapshot == null) {
+                _orbChartState.value = OrbChartState.Hidden
+              } else {
+                _orbChartState.value = OrbChartState.Ready(snapshot)
+              }
+            }
+            .onFailure { err ->
+              if (!hasMatchingReady) {
+                _orbChartState.value =
+                  OrbChartState.Error(
+                    indexSpec = indexSpec,
+                    window = activeWindow,
+                    message = err.localizedMessage ?: "No se pudo cargar el gráfico ORB",
+                  )
+              }
+            }
+
+          delay(20_000L)
+        }
+      }
+  }
+
+  fun selectOrbChartTimeframe(timeframe: ChartTimeframe) {
+    if (_orbChartTimeframe.value == timeframe) return
+    _orbChartTimeframe.value = timeframe
+  }
+
+  fun refreshOrbChart() {
+    val instrument = uiState.value.selectedInstrument ?: return
+    _orbChartState.value = OrbChartState.Hidden
+    startOrbChartPolling(instrument, _orbChartTimeframe.value)
+  }
+
+  /**
+   * Copies confirmed ORB breakout levels (direction, Entry Point, Stop Loss) into the manual
+   * order form so the user can review and tap Ejecutar LIMIT manually. Never auto-submits.
+   */
+  fun applyOrbBreakoutLevels(snapshot: OrbChartSnapshot) {
+    val bo = snapshot.breakout
+    val entry = bo.entryPrice ?: return
+    val sl = bo.stopLoss ?: return
+    if (bo.direction == 0) return
+
+    val targetSide = if (bo.direction == 1) OrderSide.BUY else OrderSide.SELL
+    _side.value = targetSide
+    _entryPriceText.value = snapshot.instrument.formatPrice(entry)
+    _isCustomStopLoss.value = true
+    _stopLossText.value = snapshot.instrument.formatPrice(sl)
+  }
+
   private fun startAccountPolling() {
     accountPollingJob?.cancel()
     accountPollingJob =
@@ -970,6 +1099,7 @@ class TradingViewModel(application: Application) : AndroidViewModel(application)
     viewModelScope.launch {
       _orbSessionPreference.value = OrbSessionPreference.AUTO
       _orbBoxState.value = OrbBoxState.Idle
+      _orbChartState.value = OrbChartState.Hidden
       _entryPriceText.value = ""
       _stopLossText.value = ""
       _isCustomStopLoss.value = false

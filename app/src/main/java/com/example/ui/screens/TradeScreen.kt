@@ -1,8 +1,13 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,6 +48,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.domain.model.OrbChartState
 import com.example.domain.model.OrderExecutionState
 import com.example.ui.TradingUiState
 import com.example.ui.TradingViewModel
@@ -53,6 +59,7 @@ import com.example.ui.components.CompactPnlStrip
 import com.example.ui.components.EntryAndLevelsCard
 import com.example.ui.components.FavoritesQuickRow
 import com.example.ui.components.InstrumentPickerBottomSheet
+import com.example.ui.components.OrbChartCard
 import com.example.ui.components.OrderConfirmationDialog
 import com.example.ui.components.QuickParamsBottomSheet
 import com.example.ui.components.ambientGlassBackdrop
@@ -249,6 +256,23 @@ fun TradeScreen(
             )
           }
         }
+      }
+
+      // 8. ORB Evo visual chart (strictly indices only, active 1h 30m formation + 2h window)
+      AnimatedVisibility(
+        visible = uiState.orbChartState !is OrbChartState.Hidden,
+        enter = fadeIn(spring(stiffness = Spring.StiffnessLow)) + expandVertically(),
+        exit = fadeOut(spring(stiffness = Spring.StiffnessLow)) + shrinkVertically(),
+      ) {
+        OrbChartCard(
+          orbChartState = uiState.orbChartState,
+          selectedTimeframe = uiState.orbChartTimeframe,
+          activeQuote = uiState.activeQuote,
+          onSelectTimeframe = viewModel::selectOrbChartTimeframe,
+          onRefresh = viewModel::refreshOrbChart,
+          onCopyLevels = viewModel::applyOrbBreakoutLevels,
+          modifier = Modifier.padding(top = 4.dp),
+        )
       }
 
       Spacer(modifier = Modifier.height(6.dp))
