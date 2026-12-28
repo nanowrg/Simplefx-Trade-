@@ -124,13 +124,14 @@ Los mercados financieros y el uso de apalancamiento implican riesgo de pérdida.
 
 | Campo | Detalle |
 | --- | --- |
-| **Última versión** | `v1.0.10` |
-| **Última actualización** | 2026-12-28 19:36 UTC |
-| **Origen de compilación** | Automática (`manual`) |
+| **Última versión** | `v1.0.11` |
+| **Última actualización** | 2026-12-28 20:04 UTC |
+| **Origen de compilación** | Automática (`push` a `main`) |
 | **Descargas** | [Releases de nanowrg/Simplefx-Trade-](https://github.com/nanowrg/Simplefx-Trade-/releases/latest) |
 
 ### Cambios recientes
 
+- `2026-12-28` · feat(update): add in-app update check and installation mechanism (`2df2247`)
 - `2026-12-27` · feat(strategy): add ORB Evo chart snapshot and market sessions (`1bb038b`)
 - `2026-12-24` · refactor: update iOS-inspired theme colors and card styles (`736b4a7`)
 - `2026-12-23` · refactor(ui): enhance expressive glassmorphism styling across components (`87cde4b`)
@@ -138,6 +139,5 @@ Los mercados financieros y el uso de apalancamiento implican riesgo de pérdida.
 - `2026-12-23` · feat(ui): add liquid pulse halo effects and update themes (`313b3c5`)
 - `2026-12-23` · feat(ui): enhance material cards with liquid glass effects and animations (`599ef60`)
 - `2026-12-23` · feat(ui): add bento gradient styling to trade cards and surfaces (`47fdc40`)
-- `2026-12-22` · feat(trading): add instant order mode and obsidian lime theme (`21276c0`)
 
 <!-- AUTO-UPDATE:END -->
