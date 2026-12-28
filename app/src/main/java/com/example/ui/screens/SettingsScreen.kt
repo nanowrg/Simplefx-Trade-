@@ -38,12 +38,14 @@ import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -79,10 +81,13 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.BuildConfig
 import com.example.R
 import com.example.domain.model.AppThemeId
 import com.example.domain.model.UserSettings
 import com.example.ui.TradingViewModel
+import com.example.update.AppUpdateState
 import com.example.ui.components.IosHairlineDivider
 import com.example.ui.components.IosSquircleIconButton
 import com.example.ui.components.ambientGlassBackdrop
@@ -124,6 +129,7 @@ fun SettingsScreen(
 
   val context = LocalContext.current
   val haptics = LocalHapticFeedback.current
+  val updateState by viewModel.updateController.state.collectAsStateWithLifecycle()
   val notificationPermissionLauncher =
     rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
       notificationsEnabled = granted
@@ -486,6 +492,98 @@ fun SettingsScreen(
                       }
                     }
                   }
+                }
+              }
+            }
+          }
+        }
+
+        // Section 5: In-app Updates (GitHub Releases)
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+          IosSectionHeader(
+            icon = Icons.Rounded.SystemUpdate,
+            title = "Actualizaciones",
+          )
+          IosGroupedCard(accent = MaterialTheme.colorScheme.primary, isLight = isLight) {
+            Column(
+              modifier = Modifier.fillMaxWidth().padding(16.dp),
+              verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+              Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                  text = "Versión actual: v${BuildConfig.VERSION_NAME}",
+                  style = MonoNumericStyle.copy(fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold),
+                  color = MaterialTheme.colorScheme.onSurface,
+                )
+                val statusText =
+                  when (val st = updateState) {
+                    is AppUpdateState.Checking -> "Buscando en GitHub Releases…"
+                    is AppUpdateState.UpToDate -> "Tienes la última versión instalada."
+                    is AppUpdateState.Available -> "Disponible ${st.release.tagName} (${st.release.sizeMegabytesLabel})."
+                    is AppUpdateState.Downloading -> "Descargando ${st.release.tagName}…"
+                    is AppUpdateState.ReadyToInstall -> "Lista para instalar ${st.release.tagName}."
+                    is AppUpdateState.Error -> st.message
+                    AppUpdateState.Idle -> "Distribución directa vía GitHub Releases."
+                  }
+                val statusColor =
+                  when (updateState) {
+                    is AppUpdateState.Available, is AppUpdateState.ReadyToInstall -> tradingColors.profit
+                    is AppUpdateState.Error -> tradingColors.loss
+                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                  }
+                Text(
+                  text = statusText,
+                  style = MaterialTheme.typography.bodySmall,
+                  color = statusColor,
+                )
+              }
+
+              val st = updateState
+              val isChecking = st is AppUpdateState.Checking
+              Button(
+                onClick = {
+                  haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                  when (st) {
+                    is AppUpdateState.Available,
+                    is AppUpdateState.Downloading,
+                    is AppUpdateState.ReadyToInstall,
+                    -> viewModel.updateController.openDialog()
+                    else -> viewModel.updateController.checkManually()
+                  }
+                },
+                enabled = !isChecking,
+                shape = RoundedCornerShape(14.dp),
+                colors =
+                  ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                    contentColor = MaterialTheme.colorScheme.primary,
+                  ),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("check_updates_button"),
+              ) {
+                if (isChecking) {
+                  CircularProgressIndicator(
+                    modifier = Modifier.size(16.dp),
+                    strokeWidth = 2.dp,
+                    color = MaterialTheme.colorScheme.primary,
+                  )
+                  Spacer(modifier = Modifier.width(8.dp))
+                  Text(
+                    text = "Buscando actualizaciones…",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                  )
+                } else {
+                  Text(
+                    text =
+                      when (st) {
+                        is AppUpdateState.Available -> "Ver actualización ${st.release.tagName}"
+                        is AppUpdateState.ReadyToInstall -> "Instalar ${st.release.tagName}"
+                        is AppUpdateState.Downloading -> "Ver progreso de descarga"
+                        else -> "Buscar actualizaciones"
+                      },
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                  )
                 }
               }
             }

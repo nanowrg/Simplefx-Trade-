@@ -19,8 +19,10 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -31,6 +33,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -38,10 +41,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
@@ -52,7 +59,9 @@ import com.example.domain.model.PositionActionState
 import com.example.service.TradeNotificationHelper
 import com.example.ui.TradingUiState
 import com.example.ui.TradingViewModel
+import com.example.ui.components.AppUpdateDialog
 import com.example.ui.components.BentoFloatingBottomDock
+import com.example.ui.components.FloatingUpdateBanner
 import com.example.ui.screens.PositionsScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.TradeScreen
@@ -73,31 +82,60 @@ class MainActivity : ComponentActivity() {
     setContent {
       val viewModel: TradingViewModel = viewModel()
       val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+      val updateState by viewModel.updateController.state.collectAsStateWithLifecycle()
+      val showUpdateDialog by viewModel.updateController.showDialog.collectAsStateWithLifecycle()
+      val context = LocalContext.current
+      val lifecycleOwner = LocalLifecycleOwner.current
+
+      DisposableEffect(lifecycleOwner, context) {
+        val observer =
+          LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+              viewModel.updateController.onActivityResumed(context)
+            }
+          }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+      }
 
       SimpleFxTheme(themeId = uiState.settings.selectedTheme) {
         Surface(
           modifier = Modifier.fillMaxSize(),
           color = MaterialTheme.colorScheme.background,
         ) {
-          val navController = rememberNavController()
-          NavHost(
-            navController = navController,
-            startDestination = AppRoutes.TRADE,
-          ) {
-            composable(AppRoutes.TRADE) {
-              MainTabbedHost(
-                uiState = uiState,
-                viewModel = viewModel,
-                requestedTab = deepLinkTabState.intValue,
-                onConsumeRequestedTab = { deepLinkTabState.intValue = -1 },
-                onNavigateToSettings = { navController.navigate(AppRoutes.SETTINGS) },
-              )
+          Box(modifier = Modifier.fillMaxSize()) {
+            val navController = rememberNavController()
+            NavHost(
+              navController = navController,
+              startDestination = AppRoutes.TRADE,
+            ) {
+              composable(AppRoutes.TRADE) {
+                MainTabbedHost(
+                  uiState = uiState,
+                  viewModel = viewModel,
+                  requestedTab = deepLinkTabState.intValue,
+                  onConsumeRequestedTab = { deepLinkTabState.intValue = -1 },
+                  onNavigateToSettings = { navController.navigate(AppRoutes.SETTINGS) },
+                )
+              }
+              composable(AppRoutes.SETTINGS) {
+                SettingsScreen(
+                  settings = uiState.settings,
+                  viewModel = viewModel,
+                  onNavigateBack = { navController.popBackStack() },
+                )
+              }
             }
-            composable(AppRoutes.SETTINGS) {
-              SettingsScreen(
-                settings = uiState.settings,
-                viewModel = viewModel,
-                onNavigateBack = { navController.popBackStack() },
+
+            if (showUpdateDialog) {
+              AppUpdateDialog(
+                state = updateState,
+                currentVersion = viewModel.updateController.currentVersion,
+                onDownload = viewModel.updateController::startDownload,
+                onCancelDownload = viewModel.updateController::cancelDownload,
+                onInstallOrPermission = { viewModel.updateController.installOrRequestPermission(context) },
+                onOpenGitHub = { release -> viewModel.updateController.openReleaseInGitHub(context, release) },
+                onDismiss = viewModel.updateController::dismissDialog,
               )
             }
           }
@@ -201,6 +239,8 @@ private fun MainTabbedHost(
     }
   }
 
+  val updateState by viewModel.updateController.state.collectAsStateWithLifecycle()
+
   Scaffold(
     containerColor = MaterialTheme.colorScheme.background,
     contentWindowInsets = WindowInsets.safeDrawing,
@@ -223,36 +263,47 @@ private fun MainTabbedHost(
       )
     },
   ) { innerPadding ->
-    AnimatedContent(
-      targetState = selectedTab,
-      transitionSpec = {
-        val dir = if (targetState > initialState) 1 else -1
-        (fadeIn(spring(stiffness = Spring.StiffnessMediumLow)) +
-          slideInHorizontally(
-            animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
-          ) { fullW -> dir * (fullW / 12) }) togetherWith
-          (fadeOut(spring(stiffness = Spring.StiffnessMedium)) +
-            slideOutHorizontally(
-              animationSpec = spring(stiffness = Spring.StiffnessMedium),
-            ) { fullW -> -dir * (fullW / 14) })
-      },
-      label = "tab_spring_transition",
-    ) { tab ->
-      if (tab == 0) {
-        TradeScreen(
-          uiState = uiState,
-          viewModel = viewModel,
-          contentPadding = innerPadding,
-          onNavigateToSettings = onNavigateToSettings,
-        )
-      } else {
-        PositionsScreen(
-          uiState = uiState,
-          viewModel = viewModel,
-          contentPadding = innerPadding,
-          onNavigateToSettings = onNavigateToSettings,
-        )
+    Box(modifier = Modifier.fillMaxSize()) {
+      AnimatedContent(
+        targetState = selectedTab,
+        transitionSpec = {
+          val dir = if (targetState > initialState) 1 else -1
+          (fadeIn(spring(stiffness = Spring.StiffnessMediumLow)) +
+            slideInHorizontally(
+              animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
+            ) { fullW -> dir * (fullW / 12) }) togetherWith
+            (fadeOut(spring(stiffness = Spring.StiffnessMedium)) +
+              slideOutHorizontally(
+                animationSpec = spring(stiffness = Spring.StiffnessMedium),
+              ) { fullW -> -dir * (fullW / 14) })
+        },
+        label = "tab_spring_transition",
+      ) { tab ->
+        if (tab == 0) {
+          TradeScreen(
+            uiState = uiState,
+            viewModel = viewModel,
+            contentPadding = innerPadding,
+            onNavigateToSettings = onNavigateToSettings,
+          )
+        } else {
+          PositionsScreen(
+            uiState = uiState,
+            viewModel = viewModel,
+            contentPadding = innerPadding,
+            onNavigateToSettings = onNavigateToSettings,
+          )
+        }
       }
+
+      FloatingUpdateBanner(
+        state = updateState,
+        onOpenDialog = viewModel.updateController::openDialog,
+        onDismiss = viewModel.updateController::dismissBanner,
+        modifier =
+          Modifier.align(Alignment.BottomCenter)
+            .padding(bottom = innerPadding.calculateBottomPadding() + 6.dp),
+      )
     }
   }
 }

@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -16,6 +17,7 @@ import com.example.domain.model.OrderSide
 import com.example.domain.model.UserSettings
 import com.example.domain.model.WatchedTpTarget
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import org.json.JSONArray
 import org.json.JSONObject
@@ -37,6 +39,7 @@ class SettingsPreferences(private val context: Context) {
     val WATCHED_TP_TARGETS_JSON = stringPreferencesKey("watched_tp_targets_json")
     val EQUITY_HISTORY_JSON = stringPreferencesKey("equity_history_json")
     val INSTANT_ORDER_MODE = booleanPreferencesKey("instant_order_mode")
+    val LAST_UPDATE_CHECK_MILLIS = longPreferencesKey("last_update_check_millis")
   }
 
   val settingsFlow: Flow<UserSettings> =
@@ -140,6 +143,15 @@ class SettingsPreferences(private val context: Context) {
     val trimmed = points.takeLast(90)
     context.dataStore.edit { prefs ->
       prefs[Keys.EQUITY_HISTORY_JSON] = serializeEquityHistory(trimmed)
+    }
+  }
+
+  suspend fun getLastUpdateCheckMillis(): Long =
+    context.dataStore.data.first()[Keys.LAST_UPDATE_CHECK_MILLIS] ?: 0L
+
+  suspend fun setLastUpdateCheckMillis(timestampMillis: Long) {
+    context.dataStore.edit { prefs ->
+      prefs[Keys.LAST_UPDATE_CHECK_MILLIS] = timestampMillis
     }
   }
 

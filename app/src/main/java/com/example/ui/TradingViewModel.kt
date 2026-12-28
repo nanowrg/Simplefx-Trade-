@@ -33,6 +33,7 @@ import com.example.domain.model.UserSettings
 import com.example.domain.model.WatchedTpTarget
 import com.example.service.TradeAlertMonitorService
 import com.example.service.TradingAppContainer
+import com.example.update.AppUpdateController
 import java.util.Locale
 import kotlin.math.abs
 import kotlinx.coroutines.Job
@@ -149,6 +150,12 @@ class TradingViewModel(application: Application) : AndroidViewModel(application)
 
   private val repository = TradingAppContainer.repository(application)
   private val notifications = TradingAppContainer.notifications(application)
+  val updateController =
+    AppUpdateController(
+      application = application,
+      repository = repository,
+      scope = viewModelScope,
+    )
 
   private val _accounts = MutableStateFlow<List<AccountInfo>>(emptyList())
   private val _isBalanceRefreshing = MutableStateFlow(false)
@@ -505,6 +512,7 @@ class TradingViewModel(application: Application) : AndroidViewModel(application)
     observeLotSizeResetForTpMode()
     observeAutoStopLossPrefill()
     loadInstruments()
+    updateController.checkAutomaticallyIfDue()
   }
 
   private fun observeAutoStopLossPrefill() {

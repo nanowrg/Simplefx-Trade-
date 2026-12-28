@@ -79,6 +79,11 @@ class TradingRepository(
 
   suspend fun saveEquityHistory(points: List<EquityPoint>) = prefs.saveEquityHistory(points)
 
+  suspend fun getLastUpdateCheckMillis(): Long = prefs.getLastUpdateCheckMillis()
+
+  suspend fun setLastUpdateCheckMillis(timestampMillis: Long) =
+    prefs.setLastUpdateCheckMillis(timestampMillis)
+
   suspend fun fetchInstruments(settings: UserSettings): List<Instrument> =
     apiClient.fetchInstruments(
       clientId = settings.apiKeyId.takeIf { it.isNotBlank() },
